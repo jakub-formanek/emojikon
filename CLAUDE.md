@@ -42,7 +42,7 @@ Barvy přes CSS proměnné s `light-dark()` (světlý i tmavý režim, respektuj
 items = [{ ch: '🦊', x: 0.56, y: 0.7, s: 20 }, ...]
 ```
 
-- `ch` – emoji (řetězec, může obsahovat VS16 `️`).
+- `ch` – emoji (řetězec, může obsahovat VS16, tj. U+FE0F).
 - `x`, `y` – střed emoji jako podíl šířky/výšky obrázku (0–1, ořezáno funkcí `c01`).
 - `s` – velikost v procentech kratší strany obrázku (`MIN` 3 – `MAX` 80). Velikost písma v px = `s / 100 * min(šířka, výška)`.
 
