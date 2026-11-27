@@ -52,7 +52,7 @@ Načtení nové fotky emoji ponechá (souřadnice jsou relativní).
 
 ## Nabídka emoji
 
-Objekt `EMOJI` – klíč je název skupiny (Zvířátka, Obličeje, Symboly, Příroda, Jídlo, Věci), hodnota je řetězec emoji oddělených **mezerou** (dělí se `split(' ')`, aby se nerozbily sekvence s VS16). Přidání skupiny/emoji = úprava tohoto objektu.
+Objekt `EMOJI` – klíč je název skupiny (Zvířátka, Obličeje, Symboly, Příroda – včetně fází měsíce a slunce, Jídlo a pití, Aktivity, Vlajky, Věci; klíč `'Jídlo a\u00a0pití'` obsahuje pevnou mezeru), hodnota je řetězec emoji oddělených **mezerou** (dělí se `split(' ')`, aby se nerozbily sekvence s VS16, vlajky z regionálních indikátorů ani ZWJ sekvence jako 🏳️‍🌈). Každé emoji má být jen v jedné skupině. Přidání skupiny/emoji = úprava tohoto objektu.
 
 Klik na emoji → `addEmoji(ch)`: přidá doprostřed s malým rozptylem, vybere ho, zavolá `document.fonts.load()` pro daný glyf a po načtení překreslí.
 
@@ -105,6 +105,7 @@ Ověřeno v Chromiu (desktop 1534 × 773, 1100 × 700, mobilní emulace 390 × 7
 
 ## Konvence
 
-- Celé rozhraní je česky.
+- Celé rozhraní je česky. Pro výzvy k akci se používá „klepněte“ (ne „klikněte“ ani „ťukněte“), na mobilu i na desktopu.
+- Pevné mezery podle českého pravopisu: za jednopísmennými předložkami a spojkami (v, s, z, k, o, u, a, i), mezi číslem a jednotkou či znakem (`18 %`, `1600 × 1067 px`), v názvu s číslem verze a před pomlčkou uprostřed věty. V HTML jako `&nbsp;`, v JS řetězcích jako `\u00a0` (ne doslovný neviditelný znak).
 - Vše zůstává v jednom souboru, bez knihoven a build kroku.
 - Skript je obalen blokem `{ ... }` a umístěn na konci `<body>`.

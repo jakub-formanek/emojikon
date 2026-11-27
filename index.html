@@ -34,7 +34,7 @@ h2{margin:0 0 10px;font-size:13px;font-weight:500;color:var(--mute)}
 .btn.pri:hover{background:var(--acc2)}
 .btn:disabled{opacity:.45;cursor:default}
 .tabs{display:flex;flex-wrap:wrap;gap:4px}
-.tab{flex:none;min-height:25px;padding:0 8px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mute);font:500 11px Rubik,system-ui,sans-serif;cursor:pointer}
+.tab{flex:none;white-space:nowrap;min-height:25px;padding:0 8px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mute);font:500 11px Rubik,system-ui,sans-serif;cursor:pointer}
 .tab[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(32px,1fr));gap:4px;margin-top:6px}
 .em{aspect-ratio:1;min-height:31px;border:0;border-radius:8px;background:var(--chip);font:20px/1 "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif;cursor:pointer;padding:0;transition:transform .12s}
@@ -84,30 +84,30 @@ dialog p{margin:0;font-size:14px}
     </section>
     <section>
       <h2>Velikost vybraného emoji</h2>
-      <div class="size"><input type="range" id="size" min="3" max="80" step="0.5" value="18" aria-label="Velikost"><output id="sizeOut">18 %</output></div>
+      <div class="size"><input type="range" id="size" min="3" max="80" step="0.5" value="18" aria-label="Velikost"><output id="sizeOut">18&nbsp;%</output></div>
       <div class="row" style="margin-top:6px">
         <button class="btn" id="del" disabled>Odebrat</button>
         <button class="btn" id="clear" disabled>Odebrat vše</button>
       </div>
     </section>
     <section>
-      <h2>Export v plném rozlišení fotky</h2>
+      <h2>Export v&nbsp;plném rozlišení fotky</h2>
       <div class="row">
         <button class="btn pri" id="png">Uložit PNG</button>
         <button class="btn pri" id="jpg">Uložit JPEG</button>
       </div>
     </section>
-    <p class="note">Emoji: Noto Color Emoji z Google Fonts, licence SIL Open Font License 1.1. Fotka se nikam neodesílá, vše probíhá v prohlížeči.</p>
+    <p class="note">Emoji: Noto Color Emoji z&nbsp;Google Fonts, licence SIL Open Font License&nbsp;1.1. Fotka se nikam neodesílá, vše probíhá v&nbsp;prohlížeči.</p>
   </aside>
   <main class="stage" id="stage">
-    <canvas id="cv" tabindex="0" aria-label="Fotka s emoji"></canvas>
-    <div class="pill" id="pill">Ukázkový obrázek – nahrajte vlastní fotku</div>
+    <canvas id="cv" tabindex="0" aria-label="Fotka s&nbsp;emoji"></canvas>
+    <div class="pill" id="pill">Ukázkový obrázek&nbsp;– nahrajte vlastní fotku</div>
     <div class="hint" id="hint"></div>
   </main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <dialog id="dlg">
-  <p id="dlgText">Podržte prst na obrázku (nebo klikněte pravým tlačítkem) a zvolte Uložit obrázek.</p>
+  <p id="dlgText">Podržte prst na obrázku (nebo klepněte pravým tlačítkem) a&nbsp;zvolte Uložit obrázek.</p>
   <img id="dlgImg" alt="Exportovaný obrázek">
   <div class="row"><button class="btn" id="dlgClose">Zavřít</button></div>
 </dialog>
@@ -117,9 +117,11 @@ const EMOJI = {
   'Zvířátka': '🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🙉 🙊 🐔 🐧 🐦 🐤 🦆 🦉 🦇 🐺 🐗 🐴 🦄 🐝 🐛 🦋 🐌 🐞 🐢 🐍 🦎 🐙 🦀 🐠 🐟 🐬 🐳 🦈 🐊 🦒 🐘 🦔 🐿️ 🦜 🦩 🐾',
   'Obličeje': '😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😎 🤓 🥳 🤩 😜 🤪 😏 😴 🤔 🤗 🤭 😶 🙄 😬 😮 😲 🥺 😢 😭 😤 😡 🤯 😱 🥶 🥵 🤠 👻 💀 👽 🤖 😺 👀 👍 👌 ✌️ 👋 🙌 👏 💪',
   'Symboly': '❤️ 🧡 💛 💚 💙 💜 🖤 🤍 💖 💕 💔 ✨ ⭐ 🌟 💫 ⚡ 🔥 💥 💯 ✅ ❌ ❗ ❓ 💬 💭 🎵 🎶 ➡️ ⬅️ ⬆️ ⬇️ 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ ☮️ ☯️ ♻️ ⚠️ 🚫 💤',
-  'Příroda': '☀️ 🌤️ ⛅ 🌈 ☁️ 🌧️ ❄️ ⛄ 🌙 🌍 🌸 🌺 🌻 🌹 🌷 🌼 🍀 🌿 🌱 🌲 🌳 🌴 🌵 🍁 🍂 🍄 🌾 🌊 💧 🪨 🏔️ 🌋',
-  'Jídlo': '🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🍒 🍑 🥝 🍅 🥕 🌽 🥨 🍞 🧀 🥚 🍳 🥞 🍕 🍔 🌭 🍟 🍝 🍰 🎂 🧁 🍩 🍪 🍫 🍭 🍦 ☕ 🍵 🍺 🍷 🥂',
-  'Věci': '🎈 🎉 🎊 🎁 🎀 👑 🎩 🕶️ 👓 💍 💎 🎓 🧢 ⚽ 🏀 🎸 🎨 📷 🎥 💡 🔑 🔒 ⏰ 📌 📍 🚗 🚲 ✈️ 🚀 ⛵ 🏠 ⛺ 🪵 🕯️'
+  'Příroda': '☀️ 🌞 🌝 🌚 🌛 🌜 🌙 🌑 🌒 🌓 🌔 🌕 🌖 🌗 🌘 🌟 🪐 ☄️ 🌤️ ⛅ 🌥️ ☁️ 🌦️ 🌧️ ⛈️ 🌩️ 🌈 ❄️ ⛄ 🌪️ 🌫️ 🌍 🌸 🌺 🌻 🌹 🌷 🌼 🍀 🌿 🌱 🌲 🌳 🌴 🌵 🍁 🍂 🍄 🌾 🌊 💧 🪨 🏔️ 🌋',
+  'Jídlo a\u00a0pití': '🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍈 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🍆 🥑 🥦 🥬 🥒 🌶️ 🫑 🌽 🥕 🧄 🧅 🥔 🍠 🥐 🥯 🍞 🥖 🥨 🧀 🥚 🍳 🧈 🥞 🧇 🥓 🥩 🍗 🍖 🌭 🍔 🍟 🍕 🥪 🌮 🌯 🥗 🍝 🍜 🍲 🍛 🍣 🍱 🥟 🍤 🍙 🍚 🍡 🍧 🍨 🍦 🥧 🧁 🍰 🎂 🍮 🍭 🍬 🍫 🍿 🍩 🍪 🌰 🥜 🍯 🥛 🍼 ☕ 🫖 🍵 🧃 🥤 🧋 🍶 🍺 🍻 🥂 🍷 🥃 🍸 🍹 🧉 🍾 🧊 🥄 🍴 🍽️',
+  'Aktivity': '⚽ 🏀 🏈 ⚾ 🥎 🎾 🏐 🏉 🥏 🎱 🏓 🏸 🏒 🏑 🏏 ⛳ 🏹 🎣 🤿 🥊 🥋 ⛸️ 🎿 ⛷️ 🏂 🛷 🏋️ 🤸 🚴 🏊 🏄 🧗 🤾 ⛹️ 🏇 🧘 🏆 🥇 🥈 🥉 🏅 🎖️ 🎯 🎳 🎮 🎲 🧩 ♟️ 🎭 🎨 🎤 🎧 🎸 🎹 🥁 🎺 🎻 🪁',
+  'Vlajky': '🇨🇿 🇸🇰 🇵🇱 🇩🇪 🇦🇹 🇭🇺 🇺🇦 🇪🇺 🇬🇧 🇮🇪 🇫🇷 🇮🇹 🇪🇸 🇵🇹 🇳🇱 🇧🇪 🇱🇺 🇨🇭 🇸🇪 🇳🇴 🇫🇮 🇩🇰 🇮🇸 🇬🇷 🇭🇷 🇸🇮 🇷🇴 🇧🇬 🇱🇹 🇱🇻 🇪🇪 🇺🇸 🇨🇦 🇲🇽 🇧🇷 🇦🇷 🇯🇵 🇰🇷 🇨🇳 🇮🇳 🇦🇺 🇳🇿 🇿🇦 🇹🇷 🇮🇱 🇪🇬 🏁 🚩 🏳️ 🏴 🏳️‍🌈 🏴‍☠️',
+  'Věci': '🎈 🎉 🎊 🎁 🎀 👑 🎩 🕶️ 👓 💍 💎 🎓 🧢 📷 🎥 💡 🔑 🔒 ⏰ 📌 📍 🚗 🚲 ✈️ 🚀 ⛵ 🏠 ⛺ 🪵 🕯️'
 };
 const FONT = '"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif';
 const ACC = '#ff5a36', MIN = 3, MAX = 80;
@@ -131,8 +133,8 @@ let items = [], sel = null, nextSize = 18, dpr = 1, fit = {x: 0, y: 0, s: 1}, qu
 
 const coarse = matchMedia('(pointer:coarse)').matches;
 $('#hint').textContent = coarse
-  ? 'Ťukněte na emoji v nabídce, posouvejte prstem, velikost měňte dvěma prsty.'
-  : 'Klikněte na emoji vlevo, táhněte myší, velikost měňte kolečkem nebo posuvníkem.';
+  ? 'Klepněte na emoji v\u00a0nabídce, posouvejte prstem, velikost měňte dvěma prsty.'
+  : 'Klepněte na emoji vlevo, táhněte myší, velikost měňte kolečkem nebo posuvníkem.';
 
 const loadGlyph = ch => (document.fonts && document.fonts.load ? document.fonts.load('64px "Noto Color Emoji"', ch) : Promise.resolve()).catch(() => {});
 
@@ -198,7 +200,7 @@ const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(ren
 /* ---------- výběr a velikost ---------- */
 function select(it) {
   sel = it || null;
-  if (sel) { sizeIn.value = sel.s; sizeOut.textContent = Math.round(sel.s) + ' %'; }
+  if (sel) { sizeIn.value = sel.s; sizeOut.textContent = Math.round(sel.s) + '\u00a0%'; }
   delBtn.disabled = !sel; clearBtn.disabled = !items.length;
   schedule();
 }
@@ -206,7 +208,7 @@ function setSize(v) {
   v = Math.min(MAX, Math.max(MIN, v));
   nextSize = v;
   if (sel) sel.s = v;
-  sizeIn.value = v; sizeOut.textContent = Math.round(v) + ' %';
+  sizeIn.value = v; sizeOut.textContent = Math.round(v) + '\u00a0%';
   schedule();
 }
 sizeIn.addEventListener('input', () => setSize(+sizeIn.value));
@@ -363,8 +365,8 @@ async function exportAs(type) {
   const m = Math.min(W, H);
   for (const it of items) drawEmoji(x, it.ch, it.x * W, it.y * H, it.s / 100 * m);
   const blob = await new Promise(r => c.toBlob(r, type === 'jpg' ? 'image/jpeg' : 'image/png', .92));
-  if (!blob) { toast('Export se nepovedl – obrázek je nejspíš příliš velký.'); return; }
-  if (k < 1) toast(`Fotka byla pro export zmenšena na ${W} × ${H} px.`);
+  if (!blob) { toast('Export se nepovedl\u00a0– obrázek je nejspíš příliš velký.'); return; }
+  if (k < 1) toast(`Fotka byla pro export zmenšena na ${W}\u00a0×\u00a0${H}\u00a0px.`);
   deliver(blob, `${baseName}-emoji.${type}`);
 }
 async function deliver(blob, name) {
@@ -373,7 +375,7 @@ async function deliver(blob, name) {
     catch (e) {
       const code = e && e.code;
       if (code === 'declined') { toast('Ukládání zrušeno.'); return; }
-      if (code === 'rate_limited') { toast('Chvilku počkejte a zkuste to znovu.'); return; }
+      if (code === 'rate_limited') { toast('Chvilku počkejte a\u00a0zkuste to znovu.'); return; }
     }
   }
   const url = URL.createObjectURL(blob);
