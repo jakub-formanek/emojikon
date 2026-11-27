@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Emoji na fotku</title>
+<meta name="description" content="Umístěte emoji na fotku a&nbsp;uložte ji jako PNG nebo JPEG.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#efece6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16140f" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Emojikon">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
@@ -20,6 +27,7 @@
   --stage:light-dark(#d8d3c9,#0c0b09);--acc:#ff5a36;--acc2:light-dark(#e2421f,#ff7a5c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden}
 .app{display:grid;grid-template-columns:clamp(300px,30vw,440px) minmax(0,1fr);height:100vh;height:100dvh}
@@ -49,6 +57,7 @@ h2{margin:0 0 10px;font-size:13px;font-weight:500;color:var(--mute)}
 .size output{width:3.2em;font-size:13px;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
 .row{display:flex;flex-wrap:wrap;gap:6px}
 .row .btn{flex:1}
+.inst{font-size:11px;color:var(--mute);margin:6px 0 0}
 .note{font-size:10.5px;color:var(--mute);margin:auto 0 0}
 .stage{position:relative;background:var(--stage);overflow:hidden}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -96,6 +105,10 @@ dialog p{margin:0;font-size:14px}
         <button class="btn pri" id="png">Uložit PNG</button>
         <button class="btn pri" id="jpg">Uložit JPEG</button>
       </div>
+    </section>
+    <section id="installBox" hidden>
+      <div class="row"><button class="btn" id="install" hidden>Nainstalovat aplikaci</button></div>
+      <p class="inst" id="iosHint" hidden>Instalace na iPhonu a&nbsp;iPadu: Sdílet&nbsp;→ Přidat na plochu.</p>
     </section>
     <p class="note">Emoji: Noto Color Emoji z&nbsp;Google Fonts, licence SIL Open Font License&nbsp;1.1. Fotka se nikam neodesílá, vše probíhá v&nbsp;prohlížeči.</p>
   </aside>
@@ -396,6 +409,34 @@ let tt = 0;
 function toast(t) {
   const el = $('#toast'); el.textContent = t; el.classList.add('on');
   clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 2600);
+}
+/* ---------- PWA ---------- */
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); installEvt = e;
+  $('#installBox').hidden = false; $('#install').hidden = false;
+});
+$('#install').addEventListener('click', async () => {
+  if (!installEvt) return;
+  installEvt.prompt();
+  const r = await installEvt.userChoice.catch(() => null);
+  installEvt = null; $('#installBox').hidden = true;
+  if (r && r.outcome === 'accepted') toast('Aplikace se instaluje.');
+});
+window.addEventListener('appinstalled', () => { installEvt = null; $('#installBox').hidden = true; });
+if (ios && !standalone && !inClaude) { $('#installBox').hidden = false; $('#iosHint').hidden = false; }
+
+if ('serviceWorker' in navigator && !inClaude && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  /* Pro práci offline jednou načíst glyfy všech emoji z nabídky – service worker si je uloží. */
+  const warm = () => {
+    const all = Object.values(EMOJI).join(' ').replace(/ /g, '');
+    if (document.fonts && document.fonts.load) document.fonts.load('20px "Noto Color Emoji"', all).catch(() => {});
+  };
+  if (navigator.serviceWorker.controller) setTimeout(warm, 2500);
+  else navigator.serviceWorker.addEventListener('controllerchange', () => setTimeout(warm, 1000), {once: true});
 }
 }
 </script>

@@ -2,16 +2,19 @@
 
 Jednoduchá webová aplikace s jedinou funkcí: uživatel nahraje fotku, umístí na ni emoji (posun, změna velikosti) a výsledek exportuje jako jeden plochý obrázek PNG nebo JPEG v plném rozlišení fotky.
 
-Vše běží v prohlížeči, fotka se nikam neodesílá. Žádný backend, žádný build, žádné závislosti.
+Vše běží v prohlížeči, fotka se nikam neodesílá. Žádný backend, žádný build, žádné závislosti. Aplikace je instalovatelná PWA a po prvním spuštění funguje i offline.
 
 ## Soubory
 
-- `index.html` – celá aplikace v jednom souboru (HTML + CSS + JS, cca 400 řádků).
+- `index.html` – celá aplikace (HTML + CSS + JS, cca 440 řádků).
+- `manifest.json` – manifest PWA (název, ikony, `display: standalone`, barvy).
+- `sw.js` – service worker (mezipaměť pro offline).
+- `icons/` – `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (obsah v bezpečné zóně 80 %), `apple-touch-icon.png` (180 px), `favicon-32.png`. Motiv: natočená fotka s krajinou a 😀 na akcentové ploše `#ff5a36`, vykresleno přes canvas fontem Noto Color Emoji.
 - `CLAUDE.md` – tento popis.
 
 ## Nasazení
 
-Statický soubor. Produkčně běží na WEDOS webhostingu na `https://formanek.name/apps/emo/` – stačí nahrát `index.html` přes FTP do cílové složky. Doporučeno HTTPS (kvůli stahování exportu). Aplikace funguje i jako artefakt na claude.ai (viz Export níže).
+Statické soubory. Produkčně běží na WEDOS webhostingu na `https://formanek.name/apps/emo/` – přes FTP nahrát do cílové složky `index.html`, `manifest.json`, `sw.js` a složku `icons/` (`CLAUDE.md` není potřeba). Všechny cesty jsou relativní, aplikace funguje v libovolné složce. HTTPS je pro PWA nutné (service worker běží jen na HTTPS nebo localhost). Aplikace funguje i jako artefakt na claude.ai (viz Export níže).
 
 ## Externí zdroje
 
@@ -99,13 +102,26 @@ Při startu se zobrazí vygenerovaný ukázkový obrázek (`sampleImage()` – o
 
 Na iPhonu se stažený soubor uloží do aplikace Soubory, do Fotek přes Sdílet → Uložit obrázek.
 
+## PWA
+
+- V `<head>`: `<link rel="manifest">`, `theme-color` pro světlý/tmavý režim, favicon, `apple-touch-icon`, `apple-mobile-web-app-title`.
+- **Instalace**: Chromium (Android, desktop) vyvolá `beforeinstallprompt` → zobrazí se tlačítko „Nainstalovat aplikaci“ (`#installBox`, `#install`), po instalaci (`appinstalled`) zmizí. Na iOS/iPadOS mimo režim standalone se místo toho ukáže návod „Sdílet → Přidat na plochu“ (`#iosHint`). Jako artefakt na claude.ai se nic z toho nezobrazuje.
+- **Registrace** `sw.js` jen na HTTPS nebo localhost a ne jako artefakt (sandbox service workery nepovoluje).
+- **Strategie mezipaměti v `sw.js`**:
+  - navigace (stránka) – nejdřív síť, offline z mezipaměti; aktualizace `index.html` se tak projeví hned,
+  - vlastní soubory (ikony, manifest) – stale-while-revalidate v mezipaměti `VERSION`,
+  - `fonts.googleapis.com` (CSS) – stale-while-revalidate, `fonts.gstatic.com` (soubory fontů, verze v URL) – cache-first; obojí v trvalé mezipaměti `emojikon-fonts`.
+- **Offline emoji**: Google Fonts dělí Noto Color Emoji na podmnožiny. Jakmile service worker stránku ovládá, aplikace jednou zavolá `document.fonts.load()` se všemi emoji z `EMOJI` → stáhnou se právě potřebné podmnožiny a service worker je uloží. Nové emoji v nabídce se tak dostanou do mezipaměti samy.
+- **Při každém vydání zvýšit `VERSION` v `sw.js`** (`emojikon-v1` → `v2` …), jinak ikony/manifest zůstanou ze staré mezipaměti. Při přidání nového souboru ho doplnit do `CORE`.
+- Mezipaměť fontů se nečistí; když Google změní verzi fontu, staré soubory v ní zůstanou (zanedbatelné).
+
 ## Testování
 
-Ověřeno v Chromiu (desktop 1534 × 773, 1100 × 700, mobilní emulace 390 × 780 s dotykem) a uživatelem v reálném provozu na serveru. Při změnách kontrolovat: tažení, pinch na mobilu, kolečko, export PNG i JPEG (rozměr = rozměr fotky), viditelnost všech záložek a emoji v panelu, světlý i tmavý režim.
+Ověřeno v Chromiu (desktop 1534 × 773, 1100 × 700, mobilní emulace 390 × 780 s dotykem) a uživatelem v reálném provozu na serveru. PWA: přes `python3 -m http.server` na localhostu – `Page.getInstallabilityErrors` (CDP) bez chyb, service worker aktivní, offline reload a offline export fungují. Pozor: v testovacím kontejneru Claude je `fonts.googleapis.com` blokovaný, emoji se tam vykreslují lokálně nainstalovaným Noto. Při změnách kontrolovat: tažení, pinch na mobilu, kolečko, export PNG i JPEG (rozměr = rozměr fotky), viditelnost všech záložek a emoji v panelu, světlý i tmavý režim.
 
 ## Konvence
 
 - Celé rozhraní je česky. Pro výzvy k akci se používá „klepněte“ (ne „klikněte“ ani „ťukněte“), na mobilu i na desktopu.
 - Pevné mezery podle českého pravopisu: za jednopísmennými předložkami a spojkami (v, s, z, k, o, u, a, i), mezi číslem a jednotkou či znakem (`18 %`, `1600 × 1067 px`), v názvu s číslem verze a před pomlčkou uprostřed věty. V HTML jako `&nbsp;`, v JS řetězcích jako `\u00a0` (ne doslovný neviditelný znak).
-- Vše zůstává v jednom souboru, bez knihoven a build kroku.
+- Logika aplikace zůstává v jednom souboru `index.html`, vedle něj jen soubory PWA. Bez knihoven a build kroku.
 - Skript je obalen blokem `{ ... }` a umístěn na konci `<body>`.
