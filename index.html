@@ -78,8 +78,12 @@ h2{margin:0 0 10px;font-size:13px;font-weight:500;color:var(--mute)}
 .bgc{min-height:25px;padding:0 10px;border-radius:999px;border:0;background:rgba(0,0,0,.55);color:#fff;font:500 11px Rubik,system-ui,sans-serif;cursor:pointer}
 .bgc:hover{background:rgba(0,0,0,.72)}
 .bgc[aria-pressed=true]{background:var(--acc)}
-.bgc.photo{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:600px){.bgc.photo{max-width:130px}}
+.pchip{display:inline-flex;align-items:center}
+.bgc.photo{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:34px}
+.pdel{margin-left:-29px;flex:none;width:21px;height:21px;border-radius:50%;border:2px solid #fff;background:var(--acc);color:#fff;font:700 12px/1 Rubik,sans-serif;padding:0;cursor:pointer;display:grid;place-items:center}
+.pdel:hover{background:var(--acc2)}
+.pdel:focus-visible{outline:3px solid #fff;outline-offset:1px}
+@media(max-width:600px){.bgc.photo{max-width:150px}}
 .bgc:focus-visible{outline:3px solid #fff;outline-offset:1px}
 @media(max-width:600px){.pill{display:none}}
 .hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:8px 14px;border-radius:12px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;text-align:center;pointer-events:none}
@@ -435,16 +439,27 @@ function setImage(src, w, h, name, sample) {
 /* Po nahrání fotky je první tlačítko její název – přes něj se k fotce lze vrátit z kteréhokoli pozadí. */
 function drawChips() {
   $('#bgChips').innerHTML =
-    (photo ? `<button class="bgc photo" data-photo="1" aria-pressed="${!isSample}" title="${esc(photo.file)}">${esc(photo.file)}</button>` : '') +
+    (photo ? `<span class="pchip"><button class="bgc photo" data-photo="1" aria-pressed="${!isSample}" title="${esc(photo.file)}">${esc(photo.file)}</button>` +
+      `<button class="pdel" data-delphoto="1" aria-label="Smazat fotku ${esc(photo.file)} z paměti" title="Smazat fotku z paměti">×</button></span>` : '') +
     Object.entries(SCENES).map(([k, n]) => `<button class="bgc" data-bg="${k}" aria-pressed="${isSample && k === bg}">${n}</button>`).join('');
 }
 const stem = f => f.replace(/\.[^.]+$/, '') || 'obrazek';
 function showPhoto() { if (photo) setImage(photo.img, photo.w, photo.h, stem(photo.file), false); }
+/* Křížek u názvu fotky: smaže ji z paměti (IndexedDB i RAM) a plocha přejde na naposledy zvolené vzorové pozadí. */
+function deletePhoto() {
+  if (!photo) return;
+  try { URL.revokeObjectURL(photo.img.src); } catch (_) {}
+  photo = null;
+  idbDel('photo').catch(() => {});
+  showScene(bg);
+  toast('Fotka byla smazána z paměti.');
+}
 function showScene(k) {
   bg = SCENES[k] ? k : 'les';
   setImage(sampleImage(bg), 1600, 1067, bg, true);
 }
 $('#bgChips').addEventListener('click', e => {
+  if (e.target.closest('.pdel')) { deletePhoto(); return; }
   const b = e.target.closest('.bgc');
   if (b) b.dataset.photo ? showPhoto() : showScene(b.dataset.bg);
 });
@@ -563,6 +578,13 @@ function idbSet(k, v) {
   return idb().then(db => new Promise((res, rej) => {
     const t = db.transaction('kv', 'readwrite');
     t.objectStore('kv').put(v, k);
+    t.oncomplete = () => res(); t.onerror = () => rej(t.error);
+  }));
+}
+function idbDel(k) {
+  return idb().then(db => new Promise((res, rej) => {
+    const t = db.transaction('kv', 'readwrite');
+    t.objectStore('kv').delete(k);
     t.oncomplete = () => res(); t.onerror = () => rej(t.error);
   }));
 }

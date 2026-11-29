@@ -1,7 +1,7 @@
 /* Emojikon – service worker
    Při každém vydání změnit VERSION, aby se obnovila mezipaměť aplikace.
    Fonty mají vlastní trvalou mezipaměť (FONTS), verze ji nemaže. */
-const VERSION = 'emojikon-v5';
+const VERSION = 'emojikon-v6';
 const FONTS = 'emojikon-fonts';
 const CORE = [
   './',
