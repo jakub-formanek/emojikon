@@ -78,12 +78,15 @@ h2{margin:0 0 10px;font-size:13px;font-weight:500;color:var(--mute)}
 .bgc{min-height:25px;padding:0 10px;border-radius:999px;border:0;background:rgba(0,0,0,.55);color:#fff;font:500 11px Rubik,system-ui,sans-serif;cursor:pointer}
 .bgc:hover{background:rgba(0,0,0,.72)}
 .bgc[aria-pressed=true]{background:var(--acc)}
-.pchip{display:inline-flex;align-items:center}
-.bgc.photo{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:34px}
-.pdel{margin-left:-29px;flex:none;width:21px;height:21px;border-radius:50%;border:2px solid #fff;background:var(--acc);color:#fff;font:700 12px/1 Rubik,sans-serif;padding:0;cursor:pointer;display:grid;place-items:center}
+.pchip{display:inline-flex;align-items:center;gap:4px;max-width:240px;min-height:25px;padding-right:2px;border-radius:999px;background:rgba(0,0,0,.55);pointer-events:auto}
+.pchip:hover{background:rgba(0,0,0,.72)}
+.pchip.on{background:var(--acc)}
+.pchip .bgc.photo,.pchip .bgc.photo:hover,.pchip .bgc.photo[aria-pressed=true]{display:flex;align-items:center;min-width:0;padding:0 0 0 10px;background:transparent}
+.pname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pdel{flex:none;width:21px;height:21px;border-radius:50%;border:2px solid #fff;background:var(--acc);color:#fff;font:700 12px/1 Rubik,sans-serif;padding:0;cursor:pointer;display:grid;place-items:center}
 .pdel:hover{background:var(--acc2)}
 .pdel:focus-visible{outline:3px solid #fff;outline-offset:1px}
-@media(max-width:600px){.bgc.photo{max-width:150px}}
+@media(max-width:600px){.pchip{max-width:170px}}
 .bgc:focus-visible{outline:3px solid #fff;outline-offset:1px}
 @media(max-width:600px){.pill{display:none}}
 .hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:8px 14px;border-radius:12px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;text-align:center;pointer-events:none}
@@ -439,7 +442,7 @@ function setImage(src, w, h, name, sample) {
 /* Po nahrání fotky je první tlačítko její název – přes něj se k fotce lze vrátit z kteréhokoli pozadí. */
 function drawChips() {
   $('#bgChips').innerHTML =
-    (photo ? `<span class="pchip"><button class="bgc photo" data-photo="1" aria-pressed="${!isSample}" title="${esc(photo.file)}">${esc(photo.file)}</button>` +
+    (photo ? `<span class="pchip${isSample ? '' : ' on'}"><button class="bgc photo" data-photo="1" aria-pressed="${!isSample}" title="${esc(photo.file)}"><span class="pname">${esc(photo.file)}</span></button>` +
       `<button class="pdel" data-delphoto="1" aria-label="Smazat fotku ${esc(photo.file)} z paměti" title="Smazat fotku z paměti">×</button></span>` : '') +
     Object.entries(SCENES).map(([k, n]) => `<button class="bgc" data-bg="${k}" aria-pressed="${isSample && k === bg}">${n}</button>`).join('');
 }
