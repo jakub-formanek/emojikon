@@ -6,7 +6,7 @@ Vše běží v prohlížeči, fotka se nikam neodesílá. Žádný backend, žá
 
 ## Soubory
 
-- `index.html` – celá aplikace (HTML + CSS + JS, cca 520 řádků).
+- `index.html` – celá aplikace (HTML + CSS + JS, cca 610 řádků).
 - `manifest.json` – manifest PWA (název, ikony, `display: standalone`, barvy).
 - `sw.js` – service worker (mezipaměť pro offline).
 - `icons/` – `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (obsah v bezpečné zóně 80 %), `apple-touch-icon.png` (180 px), `favicon-32.png`. Motiv: natočená fotka s krajinou a 😀 na akcentové ploše `#ff5a36`, vykresleno přes canvas fontem Noto Color Emoji.
@@ -31,7 +31,7 @@ Možné vylepšení kvůli GDPR: self-hosting fontů. Celý Noto Color Emoji má
 
 Dvousloupcová mřížka `.app`:
 
-- **Levý panel** (`aside.panel`, šířka `clamp(300px, 30vw, 440px)`): nadpis + tlačítko „Vybrat fotku“ (`<input type=file accept="image/*">`), záložky skupin emoji (`#tabs`, zalamují se), mřížka emoji (`#grid`), posuvník velikosti (`#size`, 3–80 %), tlačítka Odebrat / Odebrat vše, export Uložit PNG / Uložit JPEG, poznámka o licenci (10,5 px).
+- **Levý panel** (`aside.panel`, šířka `clamp(300px, 30vw, 440px)`): nadpis + tlačítko „Vybrat fotku“ (`<input type=file accept="image/*">`), záložky skupin emoji (`#tabs`, zalamují se, poslední je „Vlastní“), mřížka emoji (`#grid`), posuvník velikosti (`#size`, 3–80 %), tlačítka Odebrat / Odebrat vše, export Uložit PNG / Uložit JPEG, poznámka o licenci (10,5 px).
 - **Plocha** (`main.stage`) s jedním `<canvas id="cv">`, štítkem ukázkového obrázku (`#pill`) a nápovědou (`#hint`, skryje se po prvním dotyku plátna).
 - Pod 720 px šířky: plátno nahoře (55 dvh), panel pod ním.
 
@@ -57,6 +57,18 @@ Načtení nové fotky emoji ponechá (souřadnice jsou relativní). `isSample` �
 
 Objekt `EMOJI` – klíč je název skupiny (Zvířátka, Obličeje, Symboly, Příroda – včetně fází měsíce a slunce, Jídlo a pití, Aktivity, Vlajky, Věci; klíč `'Jídlo a\u00a0pití'` obsahuje pevnou mezeru), hodnota je řetězec emoji oddělených **mezerou** (dělí se `split(' ')`, aby se nerozbily sekvence s VS16, vlajky z regionálních indikátorů ani ZWJ sekvence jako 🏳️‍🌈). Každé emoji má být jen v jedné skupině. Přidání skupiny/emoji = úprava tohoto objektu.
 
+### Kategorie Vlastní
+
+Poslední záložka (`CUSTOM = 'Vlastní'`) není v `EMOJI`, `drawTabs()` ji vykresluje zvlášť:
+
+- První řádek mřížky je formulář `#cForm`: pole `#cIn` (písmo 16 px kvůli zoomu v iOS) → náhled `#cPrev` → tlačítko `#cAdd` „Přidat“ (neaktivní, dokud vstup není platný). Enter = Přidat.
+- `parseCustom(v)` přijme vložený znak (vezme první grafém přes `Intl.Segmenter`, takže drží i ZWJ sekvence a vlajky) nebo kód: `U+1F600`, `0x1F600`, `\u{1F600}`, `&#x1F600;`, `&#128512;`, nebo samotné hex číslice (4–6, např. `1f600`). Víc kódů oddělených mezerou/čárkou se spojí (`U+1F3F3 U+FE0F U+200D U+1F308` → 🏳️‍🌈). Odmítne prázdný vstup, samé řídicí/formátovací znaky a náhradní páry.
+- Přidat = uložit na začátek seznamu (duplicitní se přesune dopředu) **a** rovnou umístit na fotku.
+- Seznam v `localStorage` pod klíčem `emojikon-custom-v1` (pole řetězců), nejvýš `CMAX = 100`; při překročení se odebere nejstarší a zobrazí se hláška. Počítadlo `n / 100` vedle tlačítka „Upravit seznam“.
+- Režim úprav (`cEdit`, tlačítko „Upravit seznam“ / „Hotovo“): dlaždice mají červený rámeček s ×, klepnutí znak ze seznamu odebere.
+- Vlastní znaky se do HTML vkládají přes `esc()` (jsou to uživatelská data). Mohou se shodovat s emoji z ostatních skupin – pravidlo jedinečnosti platí jen pro `EMOJI`.
+- Neemoji znaky (písmena, ★, →) se na plátně vykreslí záložním písmem v černé barvě.
+
 Klik na emoji → `addEmoji(ch)`: přidá doprostřed s malým rozptylem, vybere ho, zavolá `document.fonts.load()` pro daný glyf a po načtení překreslí.
 
 ## Vykreslování
@@ -77,7 +89,9 @@ Pointer Events na canvasu (`touch-action: none`), aktivní ukazatele v mapě `pt
 - **Kolečko myši** → velikost vybraného (`exp(-deltaY * 0.0015)`).
 - **Klávesy**: Delete/Backspace odebere, šipky posouvají (Shift = větší krok).
 - Posuvník `#size` mění vybrané emoji i výchozí velikost nových.
-- Kurzor `grab`/`grabbing` nad emoji (jen myš).
+- Kurzor `grab`/`grabbing` nad emoji (jen myš). Myš reaguje jen na levé tlačítko (`e.button === 0`).
+- **Kontextové menu je vypnuté** (`contextmenu` → `preventDefault`) všude kromě textových polí (vkládání ze schránky) a dialogu s náhledem exportu (ukládání obrázku pravým tlačítkem / dlouhým stiskem).
+- **Výběr textu je vypnutý** na celé stránce (`user-select: none`, `-webkit-touch-callout: none`, bez zvýraznění při klepnutí); znovu povolený jen v `input`/`textarea` a pro obrázek v dialogu. Tlačítka mají `touch-action: manipulation` (bez zoomu dvojklepnutím).
 
 ## Načtení fotky
 
@@ -107,7 +121,7 @@ Na iPhonu se stažený soubor uloží do aplikace Soubory, do Fotek přes Sdíle
 Mobilní systém nainstalovanou PWA v pozadí často ukončí a po návratu se stránka načte znovu – rozdělaná práce se proto průběžně ukládá a při startu obnoví.
 
 - **Fotka**: původní soubor (`File`, včetně EXIF) se při načtení uloží do IndexedDB (databáze `emojikon`, úložiště `kv`, klíč `photo`) – `idbSet()` se čeká před `setImage()`, aby uložený stav nikdy neodkazoval na starou fotku.
-- **Scéna**: `localStorage` klíč `emojikon-scene-v1` = `{items, sel, sample, name, tab, size}` (synchronní zápis, spolehlivý i těsně před uspáním).
+- **Scéna**: `localStorage` klíč `emojikon-scene-v1` = `{items, sel, sample, name, tab, size}` (`tab` může být i `Vlastní`) (synchronní zápis, spolehlivý i těsně před uspáním).
 - **Kdy**: `render()` volá `queueSave()` (debounce 400 ms), přepnutí záložky taky; okamžitě `saveScene()` při `visibilitychange → hidden` a `pagehide`.
 - **Obnova**: `restore()` při startu; dokud neskončí, je `restoring = true` a nic se neukládá. Hodnoty z úložiště se validují (typy, rozsahy `c01`, `MIN`–`MAX`). Když obnova selže nebo nic uloženo není, zobrazí se ukázkový obrázek s liškou.
 - V nainstalované aplikaci se volá `navigator.storage.persist()`, aby prohlížeč uložená data sám nemazal.
@@ -129,7 +143,7 @@ Mobilní systém nainstalovanou PWA v pozadí často ukončí a po návratu se s
 
 ## Testování
 
-Ověřeno v Chromiu (desktop 1534 × 773, 1100 × 700, mobilní emulace 390 × 780 s dotykem) a uživatelem v reálném provozu na serveru. PWA: přes `python3 -m http.server` na localhostu – `Page.getInstallabilityErrors` (CDP) bez chyb, service worker aktivní, offline reload a offline export fungují. Autosave: nahrát fotku, přidat a posunout emoji, zavřít stránku a otevřít znovu → export je pixelově shodný s exportem před zavřením; po „Odebrat vše“ a znovunačtení zůstane plocha bez emoji. Pozor: v testovacím kontejneru Claude je `fonts.googleapis.com` blokovaný, emoji se tam vykreslují lokálně nainstalovaným Noto. Při změnách kontrolovat: tažení, pinch na mobilu, kolečko, export PNG i JPEG (rozměr = rozměr fotky), viditelnost všech záložek a emoji v panelu, světlý i tmavý režim.
+Ověřeno v Chromiu (desktop 1534 × 773, 1100 × 700, mobilní emulace 390 × 780 s dotykem) a uživatelem v reálném provozu na serveru. PWA: přes `python3 -m http.server` na localhostu – `Page.getInstallabilityErrors` (CDP) bez chyb, service worker aktivní, offline reload a offline export fungují. Autosave: nahrát fotku, přidat a posunout emoji, zavřít stránku a otevřít znovu → export je pixelově shodný s exportem před zavřením; po „Odebrat vše“ a znovunačtení zůstane plocha bez emoji. Vlastní: převod všech formátů kódu, limit 100 (102 přidání → 100 a hláška), odebírání v režimu úprav, obnova seznamu i záložky po znovunačtení; kontextové menu zablokované na plátně a záložkách, v poli povolené. Pozor: v testovacím kontejneru Claude je `fonts.googleapis.com` blokovaný, emoji se tam vykreslují lokálně nainstalovaným Noto. Při změnách kontrolovat: tažení, pinch na mobilu, kolečko, export PNG i JPEG (rozměr = rozměr fotky), viditelnost všech záložek a emoji v panelu, světlý i tmavý režim.
 
 ## Konvence
 

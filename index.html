@@ -29,7 +29,10 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+#dlg img{-webkit-touch-callout:default}
+button{touch-action:manipulation}
 .app{display:grid;grid-template-columns:clamp(300px,30vw,440px) minmax(0,1fr);height:100vh;height:100dvh}
 .panel{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:22px}
 .head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
@@ -47,6 +50,14 @@ h2{margin:0 0 10px;font-size:13px;font-weight:500;color:var(--mute)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(32px,1fr));gap:4px;margin-top:6px}
 .em{aspect-ratio:1;min-height:31px;border:0;border-radius:8px;background:var(--chip);font:20px/1 "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif;cursor:pointer;padding:0;transition:transform .12s}
 .em:hover{transform:scale(1.12)}
+.em.del{box-shadow:inset 0 0 0 2px var(--acc);position:relative}
+.em.del::after{content:"×";position:absolute;top:-5px;right:-5px;width:15px;height:15px;border-radius:50%;background:var(--acc);color:#fff;font:700 11px/15px Rubik,sans-serif}
+.cform{grid-column:1/-1;display:flex;gap:6px;align-items:center}
+.cform input{flex:1;height:31px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:16px Rubik,system-ui,sans-serif}
+.cform input::placeholder{font-size:12px;color:var(--mute)}
+.cprev{flex:none;display:grid;place-items:center;width:31px;height:31px;border-radius:8px;background:var(--chip);font:20px/1 "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif;overflow:hidden}
+.cfoot{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 0;font-size:11px;color:var(--mute)}
+.cempty{display:block}
 .size{display:flex;align-items:center;gap:8px}
 .size input{flex:1;height:31px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:pointer}
 .size input::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:var(--line)}
@@ -152,13 +163,82 @@ $('#hint').textContent = coarse
 const loadGlyph = ch => (document.fonts && document.fonts.load ? document.fonts.load('64px "Noto Color Emoji"', ch) : Promise.resolve()).catch(() => {});
 
 /* ---------- nabídka emoji ---------- */
-let tab = Object.keys(EMOJI)[0];
-function drawTabs() {
-  $('#tabs').innerHTML = Object.keys(EMOJI).map(k => `<button class="tab" data-t="${k}" aria-pressed="${k === tab}">${k}</button>`).join('');
-  $('#grid').innerHTML = EMOJI[tab].split(' ').map(c => `<button class="em" data-c="${c}" aria-label="Přidat ${c}">${c}</button>`).join('');
+const CUSTOM = 'Vlastní', CKEY = 'emojikon-custom-v1', CMAX = 100;
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+let tab = Object.keys(EMOJI)[0], custom = [], cEdit = false;
+try {
+  const a = JSON.parse(localStorage.getItem(CKEY) || '[]');
+  if (Array.isArray(a)) custom = a.filter(c => typeof c === 'string' && c && c.length < 40).slice(0, CMAX);
+} catch (_) {}
+const saveCustom = () => { try { localStorage.setItem(CKEY, JSON.stringify(custom)); } catch (_) {} };
+
+/* Vstup: vložený znak, nebo kód (U+1F600, 1F600, 0x1F600, \u{1F600}, &#x1F600;, &#128512;),
+   víc kódů oddělených mezerou nebo čárkou se spojí (např. ZWJ sekvence). */
+function parseCustom(v) {
+  v = v.trim();
+  if (!v) return '';
+  const toks = v.split(/[\s,]+/);
+  const cps = toks.map(t => {
+    let m = t.match(/^(?:U\+|0x|\\u\{?|&#x)([0-9a-f]{1,6})\}?;?$/i) || t.match(/^([0-9a-f]{4,6})$/i);
+    if (m) return parseInt(m[1], 16);
+    m = t.match(/^&#(\d{1,7});?$/);
+    return m ? parseInt(m[1], 10) : NaN;
+  });
+  let ch;
+  if (cps.every(c => c >= 0x20 && c <= 0x10FFFF && !(c >= 0xD800 && c <= 0xDFFF))) ch = String.fromCodePoint(...cps);
+  else if (window.Intl && Intl.Segmenter) ch = [...new Intl.Segmenter('cs', {granularity: 'grapheme'}).segment(v)][0].segment;
+  else ch = Array.from(v).slice(0, 16).join('');
+  if (/^[\p{C}\s]*$/u.test(ch) || ch.length >= 40) return '';
+  return ch;
 }
-$('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) { tab = b.dataset.t; drawTabs(); queueSave(); } });
-$('#grid').addEventListener('click', e => { const b = e.target.closest('.em'); if (b) addEmoji(b.dataset.c); });
+function drawTabs() {
+  $('#tabs').innerHTML = [...Object.keys(EMOJI), CUSTOM].map(k => `<button class="tab" data-t="${k}" aria-pressed="${k === tab}">${k}</button>`).join('');
+  if (tab !== CUSTOM) {
+    $('#grid').innerHTML = EMOJI[tab].split(' ').map(c => `<button class="em" data-c="${c}" aria-label="Přidat ${c}">${c}</button>`).join('');
+    return;
+  }
+  $('#grid').innerHTML =
+    `<form class="cform" id="cForm" autocomplete="off">
+      <input id="cIn" type="text" placeholder="Znak nebo kód, např. U+1F600" aria-label="Znak nebo kód Unicode" enterkeyhint="done" spellcheck="false">
+      <span class="cprev" id="cPrev" aria-live="polite"></span>
+      <button class="btn pri" id="cAdd" disabled>Přidat</button>
+    </form>` +
+    custom.map(c => `<button class="em${cEdit ? ' del' : ''}" data-c="${esc(c)}" aria-label="${cEdit ? 'Odebrat' : 'Přidat'} ${esc(c)}">${esc(c)}</button>`).join('') +
+    (custom.length
+      ? `<div class="cfoot"><button class="btn" id="cEdit">${cEdit ? 'Hotovo' : 'Upravit seznam'}</button><span>${custom.length} / ${CMAX}</span></div>`
+      : `<p class="cfoot cempty">Zatím tu nic není. Vložte znak nebo jeho kód a klepněte na Přidat.</p>`);
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) { tab = b.dataset.t; cEdit = false; drawTabs(); queueSave(); } });
+$('#grid').addEventListener('click', e => {
+  if (e.target.closest('#cEdit')) { cEdit = !cEdit; drawTabs(); return; }
+  const b = e.target.closest('.em');
+  if (!b) return;
+  if (tab === CUSTOM && cEdit) {
+    custom = custom.filter(c => c !== b.dataset.c); saveCustom();
+    if (!custom.length) cEdit = false;
+    drawTabs(); return;
+  }
+  addEmoji(b.dataset.c);
+});
+$('#grid').addEventListener('input', e => {
+  if (e.target.id !== 'cIn') return;
+  const ch = parseCustom(e.target.value);
+  $('#cPrev').textContent = ch;
+  $('#cAdd').disabled = !ch;
+  if (ch) loadGlyph(ch);
+});
+$('#grid').addEventListener('submit', e => {
+  e.preventDefault();
+  const ch = parseCustom($('#cIn').value);
+  if (!ch) return;
+  const had = custom.includes(ch);
+  custom = [ch, ...custom.filter(c => c !== ch)];
+  if (custom.length > CMAX) { custom.length = CMAX; toast(`Vlastní sekce má nejvýš ${CMAX} znaků, nejstarší byl odebrán.`); }
+  saveCustom(); cEdit = false;
+  drawTabs();
+  if (!coarse) $('#cIn').focus();
+  if (img) addEmoji(ch); else if (!had) toast('Znak byl uložen do sekce Vlastní.');
+});
 drawTabs();
 
 /* ---------- vykreslení ---------- */
@@ -254,7 +334,7 @@ function hit(x, y) {
 }
 function startDrag(id, p) { drag = {id, p0: p, x0: sel.x, y0: sel.y}; }
 cv.addEventListener('pointerdown', e => {
-  if (!img) return;
+  if (!img || (e.pointerType === 'mouse' && e.button !== 0)) return;
   $('#hint').hidden = true;
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   const p = pos(e); pts.set(e.pointerId, p);
@@ -417,7 +497,7 @@ async function restore() {
   items = st.items.filter(it => it && typeof it.ch === 'string' && it.ch.length < 40).map(it => ({
     ch: it.ch, x: c01(num(it.x, .5)), y: c01(num(it.y, .5)), s: Math.min(MAX, Math.max(MIN, num(it.s, 18)))
   }));
-  if (typeof st.tab === 'string' && EMOJI[st.tab]) { tab = st.tab; drawTabs(); }
+  if (typeof st.tab === 'string' && (EMOJI[st.tab] || st.tab === CUSTOM)) { tab = st.tab; drawTabs(); }
   nextSize = Math.min(MAX, Math.max(MIN, num(st.size, 18)));
   sizeIn.value = nextSize; sizeOut.textContent = Math.round(nextSize) + '\u00a0%';
   setImage(src, w, h, typeof st.name === 'string' ? st.name : 'obrazek', !!st.sample);
@@ -489,6 +569,9 @@ function toast(t) {
   const el = $('#toast'); el.textContent = t; el.classList.add('on');
   clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 2600);
 }
+/* ---------- bez kontextového menu (kromě textového pole a náhledu exportu) ---------- */
+document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea, #dlg')) e.preventDefault(); });
+
 /* ---------- PWA ---------- */
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 /* Požádat o trvalé úložiště, aby prohlížeč uloženou fotku sám nesmazal. */
@@ -513,7 +596,7 @@ if ('serviceWorker' in navigator && !inClaude && (location.protocol === 'https:'
   navigator.serviceWorker.register('sw.js').catch(() => {});
   /* Pro práci offline jednou načíst glyfy všech emoji z nabídky – service worker si je uloží. */
   const warm = () => {
-    const all = Object.values(EMOJI).join(' ').replace(/ /g, '');
+    const all = Object.values(EMOJI).join(' ').replace(/ /g, '') + custom.join('');
     if (document.fonts && document.fonts.load) document.fonts.load('20px "Noto Color Emoji"', all).catch(() => {});
   };
   if (navigator.serviceWorker.controller) setTimeout(warm, 2500);
