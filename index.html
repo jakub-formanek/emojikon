@@ -78,6 +78,8 @@ h2{margin:0 0 10px;font-size:13px;font-weight:500;color:var(--mute)}
 .bgc{min-height:25px;padding:0 10px;border-radius:999px;border:0;background:rgba(0,0,0,.55);color:#fff;font:500 11px Rubik,system-ui,sans-serif;cursor:pointer}
 .bgc:hover{background:rgba(0,0,0,.72)}
 .bgc[aria-pressed=true]{background:var(--acc)}
+.bgc.photo{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:600px){.bgc.photo{max-width:130px}}
 .bgc:focus-visible{outline:3px solid #fff;outline-offset:1px}
 @media(max-width:600px){.pill{display:none}}
 .hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:8px 14px;border-radius:12px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;text-align:center;pointer-events:none}
@@ -160,7 +162,7 @@ const SCENES = {les: 'Les', hory: 'Hory', mesto: 'Město', plaz: 'Pláž', ostro
 const $ = s => document.querySelector(s);
 const cv = $('#cv'), ctx = cv.getContext('2d'), stage = $('#stage');
 const sizeIn = $('#size'), sizeOut = $('#sizeOut'), delBtn = $('#del'), clearBtn = $('#clear');
-let img = null, imgW = 0, imgH = 0, baseName = 'obrazek', isSample = true, bg = 'les', saveT = 0, restoring = true;
+let img = null, imgW = 0, imgH = 0, baseName = 'obrazek', isSample = true, bg = 'les', photo = null, saveT = 0, restoring = true;
 let items = [], sel = null, nextSize = 18, dpr = 1, fit = {x: 0, y: 0, s: 1}, queued = false;
 
 const coarse = matchMedia('(pointer:coarse)').matches;
@@ -425,19 +427,27 @@ document.addEventListener('keydown', e => {
 /* ---------- načtení fotky ---------- */
 function setImage(src, w, h, name, sample) {
   img = src; imgW = w; imgH = h; baseName = name; isSample = !!sample;
-  $('#pill').hidden = !sample;
+  $('#pill').hidden = !sample || !!photo;
   drawChips();
   select(sel); render();
 }
 /* ---------- vzorová pozadí ---------- */
+/* Po nahrání fotky je první tlačítko její název – přes něj se k fotce lze vrátit z kteréhokoli pozadí. */
 function drawChips() {
-  $('#bgChips').innerHTML = Object.entries(SCENES).map(([k, n]) => `<button class="bgc" data-bg="${k}" aria-pressed="${isSample && k === bg}">${n}</button>`).join('');
+  $('#bgChips').innerHTML =
+    (photo ? `<button class="bgc photo" data-photo="1" aria-pressed="${!isSample}" title="${esc(photo.file)}">${esc(photo.file)}</button>` : '') +
+    Object.entries(SCENES).map(([k, n]) => `<button class="bgc" data-bg="${k}" aria-pressed="${isSample && k === bg}">${n}</button>`).join('');
 }
+const stem = f => f.replace(/\.[^.]+$/, '') || 'obrazek';
+function showPhoto() { if (photo) setImage(photo.img, photo.w, photo.h, stem(photo.file), false); }
 function showScene(k) {
   bg = SCENES[k] ? k : 'les';
   setImage(sampleImage(bg), 1600, 1067, bg, true);
 }
-$('#bgChips').addEventListener('click', e => { const b = e.target.closest('.bgc'); if (b) showScene(b.dataset.bg); });
+$('#bgChips').addEventListener('click', e => {
+  const b = e.target.closest('.bgc');
+  if (b) b.dataset.photo ? showPhoto() : showScene(b.dataset.bg);
+});
 async function loadFile(f) {
   if (!f || !/^image\//.test(f.type)) { toast('Tohle není obrázek.'); return; }
   const im = new Image();
@@ -445,7 +455,8 @@ async function loadFile(f) {
   try { await im.decode(); }
   catch (_) { toast('Obrázek se nepodařilo otevřít. Formát HEIC převeďte na JPEG.'); return; }
   await idbSet('photo', f).catch(() => {});
-  setImage(im, im.naturalWidth, im.naturalHeight, f.name.replace(/\.[^.]+$/, '') || 'obrazek', false);
+  photo = {img: im, w: im.naturalWidth, h: im.naturalHeight, file: f.name || 'fotka'};
+  showPhoto();
 }
 $('#file').addEventListener('change', e => { loadFile(e.target.files[0]); e.target.value = ''; });
 stage.addEventListener('dragover', e => { e.preventDefault(); stage.classList.add('drop'); });
@@ -579,18 +590,20 @@ async function restore() {
   let st = null;
   try { st = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (_) {}
   if (!st || !Array.isArray(st.items)) return false;
-  let src, w, h;
-  if (st.sample) { bg = typeof st.bg === 'string' && SCENES[st.bg] ? st.bg : 'les'; src = sampleImage(bg); w = 1600; h = 1067; }
-  else {
-    try {
-      const blob = await idbGet('photo');
-      if (!blob) return false;
+  /* Uloženou fotku načíst vždy (i když je zvolené vzorové pozadí), aby šlo přepnout zpět na ni. */
+  try {
+    const blob = await idbGet('photo');
+    if (blob) {
       const im = new Image();
       im.src = URL.createObjectURL(blob);
       await im.decode();
-      src = im; w = im.naturalWidth; h = im.naturalHeight;
-    } catch (_) { return false; }
-  }
+      photo = {img: im, w: im.naturalWidth, h: im.naturalHeight, file: (typeof blob.name === 'string' && blob.name) || (typeof st.name === 'string' && st.name) || 'fotka'};
+    }
+  } catch (_) { photo = null; }
+  let src, w, h;
+  if (st.sample) { bg = typeof st.bg === 'string' && SCENES[st.bg] ? st.bg : 'les'; src = sampleImage(bg); w = 1600; h = 1067; }
+  else if (photo) { src = photo.img; w = photo.w; h = photo.h; }
+  else return false;
   const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
   items = st.items.filter(it => it && typeof it.ch === 'string' && it.ch.length < 40).map(it => ({
     ch: it.ch, x: c01(num(it.x, .5)), y: c01(num(it.y, .5)), s: Math.min(MAX, Math.max(MIN, num(it.s, 18)))
@@ -598,7 +611,7 @@ async function restore() {
   if (typeof st.tab === 'string' && (EMOJI[st.tab] || st.tab === CUSTOM)) { tab = st.tab; drawTabs(); }
   nextSize = Math.min(MAX, Math.max(MIN, num(st.size, 18)));
   sizeIn.value = nextSize; sizeOut.textContent = Math.round(nextSize) + '\u00a0%';
-  setImage(src, w, h, st.sample ? bg : typeof st.name === 'string' ? st.name : 'obrazek', !!st.sample);
+  setImage(src, w, h, st.sample ? bg : stem(photo.file), !!st.sample);
   select(items[st.sel] || null);
   items.forEach(it => loadGlyph(it.ch).then(schedule));
   if (items.length) $('#hint').hidden = true;

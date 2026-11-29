@@ -6,7 +6,7 @@ Vše běží v prohlížeči, fotka se nikam neodesílá. Žádný backend, žá
 
 ## Soubory
 
-- `index.html` – celá aplikace (HTML + CSS + JS, cca 700 řádků).
+- `index.html` – celá aplikace (HTML + CSS + JS, cca 720 řádků).
 - `manifest.json` – manifest PWA (název, ikony, `display: standalone`, barvy).
 - `sw.js` – service worker (mezipaměť pro offline).
 - `icons/` – `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (obsah v bezpečné zóně 80 %), `apple-touch-icon.png` (180 px), `favicon-32.png`. Motiv: natočená fotka s krajinou a 😀 na akcentové ploše `#ff5a36`, vykresleno přes canvas fontem Noto Color Emoji.
@@ -32,7 +32,7 @@ Možné vylepšení kvůli GDPR: self-hosting fontů. Celý Noto Color Emoji má
 Dvousloupcová mřížka `.app`:
 
 - **Levý panel** (`aside.panel`, šířka `clamp(300px, 30vw, 440px)`): nadpis + tlačítko „Vybrat fotku“ (`<input type=file accept="image/*">`), záložky skupin emoji (`#tabs`, zalamují se, poslední je „Vlastní“), mřížka emoji (`#grid`), posuvník velikosti (`#size`, 3–80 %), tlačítka Odebrat / Odebrat vše, export Uložit PNG / Uložit JPEG, poznámka o licenci (10,5 px).
-- **Plocha** (`main.stage`) s jedním `<canvas id="cv">`, lištou nahoře (`.bgbar`: štítek ukázkového obrázku `#pill` – jen na vzorovém pozadí a širších displejích – a tlačítka vzorových pozadí `#bgChips`) a nápovědou (`#hint`, skryje se po prvním dotyku plátna).
+- **Plocha** (`main.stage`) s jedním `<canvas id="cv">`, lištou nahoře (`.bgbar`: štítek ukázkového obrázku `#pill` – jen dokud není nahraná fotka, na vzorovém pozadí a širších displejích – a tlačítka `#bgChips`: název nahrané fotky a vzorová pozadí) a nápovědou (`#hint`, skryje se po prvním dotyku plátna).
 - Pod 720 px šířky: plátno nahoře (55 dvh), panel pod ním.
 
 Prvky rozhraní jsou záměrně kompaktní (na přání uživatele zmenšeno o 30 %): tlačítka 31 px, záložky 25 px, dlaždice emoji 32 px s glyfem 20 px, vlastní posuvník (dráha 3 px, kolečko 13 px, styly pro WebKit i Firefox). Text tlačítek 11 px.
@@ -51,7 +51,7 @@ items = [{ ch: '🦊', x: 0.56, y: 0.7, s: 20 }, ...]
 
 Díky relativním souřadnicím je náhled i export ve stejné kompozici nezávisle na rozlišení. Vybraný prvek je v `sel`, výchozí velikost nových emoji v `nextSize`. Pořadí v poli = pořadí vykreslení (poslední je nahoře; uchopený prvek se přesune na konec).
 
-Načtení nové fotky emoji ponechá (souřadnice jsou relativní). `isSample` říká, zda je na ploše ukázkový obrázek.
+Načtení nové fotky emoji ponechá (souřadnice jsou relativní). `isSample` říká, zda je na ploše ukázkový obrázek. Nahraná fotka je v `photo = {img, w, h, file}` (zůstává v paměti i při přepnutí na vzorové pozadí).
 
 ## Nabídka emoji
 
@@ -102,7 +102,9 @@ Při startu se zobrazí vzorové pozadí Les s liškou, aby šlo aplikaci hned v
 
 ## Vzorová pozadí
 
-Aplikace slouží i jako jednoduchý editor pro malé děti – místo fotky lze vybrat jedno z pěti kreslených pozadí. `SCENES = {les, hory, mesto, plaz, ostrov}` (klíč → popisek), aktuální v `bg`. Tlačítka v liště nahoře na ploše (`drawChips()`, aktivní má `aria-pressed=true` a akcentovou barvu; u vlastní fotky není aktivní žádné), přepnutí `showScene(k)`. Emoji při přepnutí zůstávají.
+Aplikace slouží i jako jednoduchý editor pro malé děti – místo fotky lze vybrat jedno z pěti kreslených pozadí. `SCENES = {les, hory, mesto, plaz, ostrov}` (klíč → popisek), aktuální v `bg`. Tlačítka v liště nahoře na ploše (`drawChips()`, aktivní má `aria-pressed=true` a akcentovou barvu), přepnutí `showScene(k)`. Emoji při přepnutí zůstávají.
+
+Po nahrání fotky se štítek „Ukázkový obrázek – nahrajte vlastní fotku“ skryje a jako první tlačítko lišty se objeví **název souboru** (`.bgc.photo`, data-photo, zkrácený výpustkou na 200 px / 130 px na mobilu, celý v `title`). Klepnutí vrátí fotku (`showPhoto()`), takže omylem zvolené pozadí nic nezničí. Nová fotka nahradí předchozí.
 
 `sampleImage(kind)` kreslí na canvas 1600 × 1067 (export má tento rozměr, název souboru `<klíč>-emoji.png`), náhodná čísla z pevného semínka (`rnd()`), takže obrázek je pokaždé stejný:
 
@@ -136,7 +138,8 @@ Mobilní systém nainstalovanou PWA v pozadí často ukončí a po návratu se s
 - **Fotka**: původní soubor (`File`, včetně EXIF) se při načtení uloží do IndexedDB (databáze `emojikon`, úložiště `kv`, klíč `photo`) – `idbSet()` se čeká před `setImage()`, aby uložený stav nikdy neodkazoval na starou fotku.
 - **Scéna**: `localStorage` klíč `emojikon-scene-v1` = `{items, sel, sample, bg, name, tab, size}` (`tab` může být i `Vlastní`, `bg` je klíč vzorového pozadí) (synchronní zápis, spolehlivý i těsně před uspáním).
 - **Kdy**: `render()` volá `queueSave()` (debounce 400 ms), přepnutí záložky taky; okamžitě `saveScene()` při `visibilitychange → hidden` a `pagehide`.
-- **Obnova**: `restore()` při startu; dokud neskončí, je `restoring = true` a nic se neukládá. Hodnoty z úložiště se validují (typy, rozsahy `c01`, `MIN`–`MAX`). Když obnova selže nebo nic uloženo není, zobrazí se pozadí Les s liškou.
+- **Obnova**: `restore()` při startu načte uloženou fotku vždy (i když je zvolené vzorové pozadí), aby tlačítko s jejím názvem fungovalo i po znovuotevření; název se bere z uloženého `File.name`.
+- `restore()`: dokud neskončí, je `restoring = true` a nic se neukládá. Hodnoty z úložiště se validují (typy, rozsahy `c01`, `MIN`–`MAX`). Když obnova selže nebo nic uloženo není, zobrazí se pozadí Les s liškou.
 - V nainstalované aplikaci se volá `navigator.storage.persist()`, aby prohlížeč uložená data sám nemazal.
 - Jako artefakt na claude.ai může úložiště chybět nebo vyhazovat výjimky – vše je v `try/catch`, aplikace pak jen neukládá.
 - Uložená je vždy jen poslední rozdělaná práce, na jednom zařízení a v jednom prohlížeči. Při změně formátu scény zvýšit verzi klíče (`-v2`).
@@ -156,7 +159,7 @@ Mobilní systém nainstalovanou PWA v pozadí často ukončí a po návratu se s
 
 ## Testování
 
-Ověřeno v Chromiu (desktop 1534 × 773, 1100 × 700, mobilní emulace 390 × 780 s dotykem) a uživatelem v reálném provozu na serveru. PWA: přes `python3 -m http.server` na localhostu – `Page.getInstallabilityErrors` (CDP) bez chyb, service worker aktivní, offline reload a offline export fungují. Autosave: nahrát fotku, přidat a posunout emoji, zavřít stránku a otevřít znovu → export je pixelově shodný s exportem před zavřením; po „Odebrat vše“ a znovunačtení zůstane plocha bez emoji. Vlastní: převod všech formátů kódu, limit 100 (102 přidání → 100 a hláška), odebírání v režimu úprav, obnova seznamu i záložky po znovunačtení; kontextové menu zablokované na plátně a záložkách, v poli povolené. Pozadí: všech pět přepnout a prohlédnout, po znovunačtení se obnoví zvolené, export `hory-emoji.png`; křížek odebere vybrané emoji. Pozor: v testovacím kontejneru Claude je `fonts.googleapis.com` blokovaný, emoji se tam vykreslují lokálně nainstalovaným Noto. Při změnách kontrolovat: tažení, pinch na mobilu, kolečko, export PNG i JPEG (rozměr = rozměr fotky), viditelnost všech záložek a emoji v panelu, světlý i tmavý režim.
+Ověřeno v Chromiu (desktop 1534 × 773, 1100 × 700, mobilní emulace 390 × 780 s dotykem) a uživatelem v reálném provozu na serveru. PWA: přes `python3 -m http.server` na localhostu – `Page.getInstallabilityErrors` (CDP) bez chyb, service worker aktivní, offline reload a offline export fungují. Autosave: nahrát fotku, přidat a posunout emoji, zavřít stránku a otevřít znovu → export je pixelově shodný s exportem před zavřením; po „Odebrat vše“ a znovunačtení zůstane plocha bez emoji. Vlastní: převod všech formátů kódu, limit 100 (102 přidání → 100 a hláška), odebírání v režimu úprav, obnova seznamu i záložky po znovunačtení; kontextové menu zablokované na plátně a záložkách, v poli povolené. Pozadí: všech pět přepnout a prohlédnout, po znovunačtení se obnoví zvolené, export `hory-emoji.png`; křížek odebere vybrané emoji. Fotka: nahrát, přepnout na pozadí, tlačítkem s názvem souboru zpět (export v rozměru fotky), totéž po znovunačtení. Pozor: v testovacím kontejneru Claude je `fonts.googleapis.com` blokovaný, emoji se tam vykreslují lokálně nainstalovaným Noto. Při změnách kontrolovat: tažení, pinch na mobilu, kolečko, export PNG i JPEG (rozměr = rozměr fotky), viditelnost všech záložek a emoji v panelu, světlý i tmavý režim.
 
 ## Konvence
 
