@@ -110,7 +110,7 @@ dialog p{margin:0;font-size:14px}
       <div class="row"><button class="btn" id="install" hidden>Nainstalovat aplikaci</button></div>
       <p class="inst" id="iosHint" hidden>Instalace na iPhonu a&nbsp;iPadu: Sdílet&nbsp;→ Přidat na plochu.</p>
     </section>
-    <p class="note">Emoji: Noto Color Emoji z&nbsp;Google Fonts, licence SIL Open Font License&nbsp;1.1. Fotka se nikam neodesílá, vše probíhá v&nbsp;prohlížeči.</p>
+    <p class="note">Emoji: Noto Color Emoji z&nbsp;Google Fonts, licence SIL Open Font License&nbsp;1.1. Fotka se nikam neodesílá, vše probíhá v&nbsp;prohlížeči a&nbsp;rozdělaná práce se ukládá jen v&nbsp;tomto zařízení.</p>
   </aside>
   <main class="stage" id="stage">
     <canvas id="cv" tabindex="0" aria-label="Fotka s&nbsp;emoji"></canvas>
@@ -141,7 +141,7 @@ const ACC = '#ff5a36', MIN = 3, MAX = 80;
 const $ = s => document.querySelector(s);
 const cv = $('#cv'), ctx = cv.getContext('2d'), stage = $('#stage');
 const sizeIn = $('#size'), sizeOut = $('#sizeOut'), delBtn = $('#del'), clearBtn = $('#clear');
-let img = null, imgW = 0, imgH = 0, baseName = 'obrazek';
+let img = null, imgW = 0, imgH = 0, baseName = 'obrazek', isSample = true, saveT = 0, restoring = true;
 let items = [], sel = null, nextSize = 18, dpr = 1, fit = {x: 0, y: 0, s: 1}, queued = false;
 
 const coarse = matchMedia('(pointer:coarse)').matches;
@@ -157,7 +157,7 @@ function drawTabs() {
   $('#tabs').innerHTML = Object.keys(EMOJI).map(k => `<button class="tab" data-t="${k}" aria-pressed="${k === tab}">${k}</button>`).join('');
   $('#grid').innerHTML = EMOJI[tab].split(' ').map(c => `<button class="em" data-c="${c}" aria-label="Přidat ${c}">${c}</button>`).join('');
 }
-$('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) { tab = b.dataset.t; drawTabs(); } });
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) { tab = b.dataset.t; drawTabs(); queueSave(); } });
 $('#grid').addEventListener('click', e => { const b = e.target.closest('.em'); if (b) addEmoji(b.dataset.c); });
 drawTabs();
 
@@ -189,6 +189,7 @@ const geom = it => {
 };
 function render() {
   queued = false;
+  if (img) queueSave();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, cv.width, cv.height);
   if (!img) return;
@@ -316,7 +317,7 @@ document.addEventListener('keydown', e => {
 
 /* ---------- načtení fotky ---------- */
 function setImage(src, w, h, name, sample) {
-  img = src; imgW = w; imgH = h; baseName = name;
+  img = src; imgW = w; imgH = h; baseName = name; isSample = !!sample;
   $('#pill').hidden = !sample;
   select(sel); render();
 }
@@ -326,6 +327,7 @@ async function loadFile(f) {
   im.src = URL.createObjectURL(f);
   try { await im.decode(); }
   catch (_) { toast('Obrázek se nepodařilo otevřít. Formát HEIC převeďte na JPEG.'); return; }
+  await idbSet('photo', f).catch(() => {});
   setImage(im, im.naturalWidth, im.naturalHeight, f.name.replace(/\.[^.]+$/, '') || 'obrazek', false);
 }
 $('#file').addEventListener('change', e => { loadFile(e.target.files[0]); e.target.value = ''; });
@@ -353,10 +355,87 @@ function sampleImage() {
   }
   return c;
 }
-items = [{ch: '🦊', x: .56, y: .7, s: 20}];
-setImage(sampleImage(), 1600, 1067, 'ukazka', true);
-select(items[0]);
-loadGlyph('🦊').then(schedule);
+/* ---------- automatické ukládání rozdělané práce ----------
+   Mobilní systém nainstalovanou PWA v pozadí často ukončí; po návratu se stav obnoví.
+   Fotka (původní soubor) se ukládá do IndexedDB, rozmístění emoji do localStorage. */
+const SKEY = 'emojikon-scene-v1';
+let dbP = null;
+function idb() {
+  return dbP || (dbP = new Promise((res, rej) => {
+    try {
+      const r = indexedDB.open('emojikon', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    } catch (e) { rej(e); }
+  }));
+}
+function idbSet(k, v) {
+  return idb().then(db => new Promise((res, rej) => {
+    const t = db.transaction('kv', 'readwrite');
+    t.objectStore('kv').put(v, k);
+    t.oncomplete = () => res(); t.onerror = () => rej(t.error);
+  }));
+}
+function idbGet(k) {
+  return idb().then(db => new Promise((res, rej) => {
+    const q = db.transaction('kv').objectStore('kv').get(k);
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  }));
+}
+function saveScene() {
+  clearTimeout(saveT);
+  if (restoring || !img) return;
+  try {
+    localStorage.setItem(SKEY, JSON.stringify({
+      items: items.map(({ch, x, y, s}) => ({ch, x, y, s})),
+      sel: items.indexOf(sel), sample: isSample, name: baseName, tab, size: nextSize
+    }));
+  } catch (_) {}
+}
+function queueSave() { clearTimeout(saveT); saveT = setTimeout(saveScene, 400); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveScene(); });
+window.addEventListener('pagehide', saveScene);
+
+async function restore() {
+  let st = null;
+  try { st = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (_) {}
+  if (!st || !Array.isArray(st.items)) return false;
+  let src, w, h;
+  if (st.sample) { src = sampleImage(); w = 1600; h = 1067; }
+  else {
+    try {
+      const blob = await idbGet('photo');
+      if (!blob) return false;
+      const im = new Image();
+      im.src = URL.createObjectURL(blob);
+      await im.decode();
+      src = im; w = im.naturalWidth; h = im.naturalHeight;
+    } catch (_) { return false; }
+  }
+  const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
+  items = st.items.filter(it => it && typeof it.ch === 'string' && it.ch.length < 40).map(it => ({
+    ch: it.ch, x: c01(num(it.x, .5)), y: c01(num(it.y, .5)), s: Math.min(MAX, Math.max(MIN, num(it.s, 18)))
+  }));
+  if (typeof st.tab === 'string' && EMOJI[st.tab]) { tab = st.tab; drawTabs(); }
+  nextSize = Math.min(MAX, Math.max(MIN, num(st.size, 18)));
+  sizeIn.value = nextSize; sizeOut.textContent = Math.round(nextSize) + '\u00a0%';
+  setImage(src, w, h, typeof st.name === 'string' ? st.name : 'obrazek', !!st.sample);
+  select(items[st.sel] || null);
+  items.forEach(it => loadGlyph(it.ch).then(schedule));
+  if (items.length) $('#hint').hidden = true;
+  return true;
+}
+restore().catch(() => false).then(ok => {
+  if (!ok) {
+    items = [{ch: '🦊', x: .56, y: .7, s: 20}];
+    setImage(sampleImage(), 1600, 1067, 'ukazka', true);
+    select(items[0]);
+    loadGlyph('🦊').then(schedule);
+  }
+  restoring = false;
+  saveScene();
+});
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
 
 /* ---------- export ---------- */
@@ -412,6 +491,8 @@ function toast(t) {
 }
 /* ---------- PWA ---------- */
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+/* Požádat o trvalé úložiště, aby prohlížeč uloženou fotku sám nesmazal. */
+if (standalone && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', e => {

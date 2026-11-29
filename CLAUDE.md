@@ -6,7 +6,7 @@ Vše běží v prohlížeči, fotka se nikam neodesílá. Žádný backend, žá
 
 ## Soubory
 
-- `index.html` – celá aplikace (HTML + CSS + JS, cca 440 řádků).
+- `index.html` – celá aplikace (HTML + CSS + JS, cca 520 řádků).
 - `manifest.json` – manifest PWA (název, ikony, `display: standalone`, barvy).
 - `sw.js` – service worker (mezipaměť pro offline).
 - `icons/` – `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (obsah v bezpečné zóně 80 %), `apple-touch-icon.png` (180 px), `favicon-32.png`. Motiv: natočená fotka s krajinou a 😀 na akcentové ploše `#ff5a36`, vykresleno přes canvas fontem Noto Color Emoji.
@@ -51,7 +51,7 @@ items = [{ ch: '🦊', x: 0.56, y: 0.7, s: 20 }, ...]
 
 Díky relativním souřadnicím je náhled i export ve stejné kompozici nezávisle na rozlišení. Vybraný prvek je v `sel`, výchozí velikost nových emoji v `nextSize`. Pořadí v poli = pořadí vykreslení (poslední je nahoře; uchopený prvek se přesune na konec).
 
-Načtení nové fotky emoji ponechá (souřadnice jsou relativní).
+Načtení nové fotky emoji ponechá (souřadnice jsou relativní). `isSample` říká, zda je na ploše ukázkový obrázek.
 
 ## Nabídka emoji
 
@@ -102,6 +102,18 @@ Při startu se zobrazí vygenerovaný ukázkový obrázek (`sampleImage()` – o
 
 Na iPhonu se stažený soubor uloží do aplikace Soubory, do Fotek přes Sdílet → Uložit obrázek.
 
+## Automatické ukládání
+
+Mobilní systém nainstalovanou PWA v pozadí často ukončí a po návratu se stránka načte znovu – rozdělaná práce se proto průběžně ukládá a při startu obnoví.
+
+- **Fotka**: původní soubor (`File`, včetně EXIF) se při načtení uloží do IndexedDB (databáze `emojikon`, úložiště `kv`, klíč `photo`) – `idbSet()` se čeká před `setImage()`, aby uložený stav nikdy neodkazoval na starou fotku.
+- **Scéna**: `localStorage` klíč `emojikon-scene-v1` = `{items, sel, sample, name, tab, size}` (synchronní zápis, spolehlivý i těsně před uspáním).
+- **Kdy**: `render()` volá `queueSave()` (debounce 400 ms), přepnutí záložky taky; okamžitě `saveScene()` při `visibilitychange → hidden` a `pagehide`.
+- **Obnova**: `restore()` při startu; dokud neskončí, je `restoring = true` a nic se neukládá. Hodnoty z úložiště se validují (typy, rozsahy `c01`, `MIN`–`MAX`). Když obnova selže nebo nic uloženo není, zobrazí se ukázkový obrázek s liškou.
+- V nainstalované aplikaci se volá `navigator.storage.persist()`, aby prohlížeč uložená data sám nemazal.
+- Jako artefakt na claude.ai může úložiště chybět nebo vyhazovat výjimky – vše je v `try/catch`, aplikace pak jen neukládá.
+- Uložená je vždy jen poslední rozdělaná práce, na jednom zařízení a v jednom prohlížeči. Při změně formátu scény zvýšit verzi klíče (`-v2`).
+
 ## PWA
 
 - V `<head>`: `<link rel="manifest">`, `theme-color` pro světlý/tmavý režim, favicon, `apple-touch-icon`, `apple-mobile-web-app-title`.
@@ -117,7 +129,7 @@ Na iPhonu se stažený soubor uloží do aplikace Soubory, do Fotek přes Sdíle
 
 ## Testování
 
-Ověřeno v Chromiu (desktop 1534 × 773, 1100 × 700, mobilní emulace 390 × 780 s dotykem) a uživatelem v reálném provozu na serveru. PWA: přes `python3 -m http.server` na localhostu – `Page.getInstallabilityErrors` (CDP) bez chyb, service worker aktivní, offline reload a offline export fungují. Pozor: v testovacím kontejneru Claude je `fonts.googleapis.com` blokovaný, emoji se tam vykreslují lokálně nainstalovaným Noto. Při změnách kontrolovat: tažení, pinch na mobilu, kolečko, export PNG i JPEG (rozměr = rozměr fotky), viditelnost všech záložek a emoji v panelu, světlý i tmavý režim.
+Ověřeno v Chromiu (desktop 1534 × 773, 1100 × 700, mobilní emulace 390 × 780 s dotykem) a uživatelem v reálném provozu na serveru. PWA: přes `python3 -m http.server` na localhostu – `Page.getInstallabilityErrors` (CDP) bez chyb, service worker aktivní, offline reload a offline export fungují. Autosave: nahrát fotku, přidat a posunout emoji, zavřít stránku a otevřít znovu → export je pixelově shodný s exportem před zavřením; po „Odebrat vše“ a znovunačtení zůstane plocha bez emoji. Pozor: v testovacím kontejneru Claude je `fonts.googleapis.com` blokovaný, emoji se tam vykreslují lokálně nainstalovaným Noto. Při změnách kontrolovat: tažení, pinch na mobilu, kolečko, export PNG i JPEG (rozměr = rozměr fotky), viditelnost všech záložek a emoji v panelu, světlý i tmavý režim.
 
 ## Konvence
 
