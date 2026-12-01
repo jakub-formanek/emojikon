@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#16140f" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="Emojikon">
+<meta name="apple-mobile-web-app-title" content="Emotikon FX">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
@@ -179,7 +179,7 @@ let items = [], sel = null, nextSize = 18, dpr = 1, fit = {x: 0, y: 0, s: 1}, qu
 
 const coarse = matchMedia('(pointer:coarse)').matches;
 $('#hint').textContent = coarse
-  ? 'Klepněte na emoji v\u00a0nabídce, posouvejte prstem, velikost měňte dvěma prsty.'
+  ? 'Klepněte na emoji v\u00a0nabídce, posouvejte prstem, velikost měňte dvěma prsty. Podržením emoji se ukáže křížek pro smazání.'
   : 'Klepněte na emoji vlevo, táhněte myší, velikost měňte kolečkem nebo posuvníkem.';
 
 const loadGlyph = ch => (document.fonts && document.fonts.load ? document.fonts.load('64px "Noto Color Emoji"', ch) : Promise.resolve()).catch(() => {});
@@ -308,24 +308,31 @@ function render() {
     ctx.save(); ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
     ctx.strokeStyle = '#fff'; ctx.strokeRect(g.cx - h, g.cy - h, h * 2, h * 2);
     ctx.strokeStyle = ACC; ctx.lineDashOffset = 6; ctx.strokeRect(g.cx - h, g.cy - h, h * 2, h * 2);
-    /* křížek pro odebrání v pravém horním rohu */
-    ctx.setLineDash([]);
-    ctx.beginPath(); ctx.arc(d.x, d.y, DR, 0, Math.PI * 2);
-    ctx.fillStyle = ACC; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.stroke();
-    const k = DR * .4;
-    ctx.beginPath(); ctx.moveTo(d.x - k, d.y - k); ctx.lineTo(d.x + k, d.y + k); ctx.moveTo(d.x + k, d.y - k); ctx.lineTo(d.x - k, d.y + k);
-    ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.stroke();
+    /* křížek pro odebrání v pravém horním rohu (na dotyku jen po přidržení) */
+    if (!touchMode || delShown) {
+      ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(d.x, d.y, DR, 0, Math.PI * 2);
+      ctx.fillStyle = ACC; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.stroke();
+      const k = DR * .4;
+      ctx.beginPath(); ctx.moveTo(d.x - k, d.y - k); ctx.lineTo(d.x + k, d.y + k); ctx.moveTo(d.x + k, d.y - k); ctx.lineTo(d.x - k, d.y + k);
+      ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.stroke();
+    }
     ctx.restore();
   }
 }
 /* Poloha křížku: roh rámečku výběru, posunutý dovnitř plochy, aby byl vždy celý vidět. */
 const DR = coarse ? 13 : 11;
+/* Dotyk: křížek se ukáže až po přidržení prstu na emoji (LP_MS bez pohybu a bez druhého prstu)
+   a zmizí HIDE_MS po zvednutí prstu – při gestu roztažení se tak nedá omylem trefit. Myš: vždy. */
+const LP_MS = 500, HIDE_MS = 1000, LP_MOVE = 8;
+let touchMode = coarse, delShown = false, lpT = 0, hideT = 0, lp0 = null;
+function hideDel() { clearTimeout(lpT); clearTimeout(hideT); lpT = 0; lp0 = null; if (delShown) { delShown = false; schedule(); } }
 function delPos(it) {
   const g = geom(it), h = Math.max(g.px * .62, 14), W = cv.width / dpr, H = cv.height / dpr;
   return {x: Math.min(Math.max(g.cx + h, DR + 2), W - DR - 2), y: Math.min(Math.max(g.cy - h, DR + 2), H - DR - 2)};
 }
 function hitDel(x, y) {
-  if (!sel || !items.includes(sel)) return false;
+  if (!sel || !items.includes(sel) || (touchMode && !delShown)) return false;
   const d = delPos(sel);
   return Math.hypot(x - d.x, y - d.y) <= DR + 6;
 }
@@ -333,6 +340,7 @@ const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(ren
 
 /* ---------- výběr a velikost ---------- */
 function select(it) {
+  if ((it || null) !== sel) hideDel();
   sel = it || null;
   if (sel) { sizeIn.value = sel.s; sizeOut.textContent = Math.round(sel.s) + '\u00a0%'; }
   delBtn.disabled = !sel; clearBtn.disabled = !items.length;
@@ -376,17 +384,29 @@ function startDrag(id, p) { drag = {id, p0: p, x0: sel.x, y0: sel.y}; }
 cv.addEventListener('pointerdown', e => {
   if (!img || (e.pointerType === 'mouse' && e.button !== 0)) return;
   $('#hint').hidden = true;
+  if (touchMode !== (e.pointerType !== 'mouse')) { touchMode = e.pointerType !== 'mouse'; hideDel(); schedule(); }
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   const p = pos(e); pts.set(e.pointerId, p);
   if (pts.size === 1) {
-    if (hitDel(p.x, p.y)) { pendingDeselect = false; removeSel(); return; }
+    if (hitDel(p.x, p.y)) { pendingDeselect = false; removeSel(); hideDel(); return; }
     const it = hit(p.x, p.y);
     if (it) {
       items.splice(items.indexOf(it), 1); items.push(it);
       select(it); startDrag(e.pointerId, p); pendingDeselect = false;
       if (e.pointerType === 'mouse') cv.style.cursor = 'grabbing';
+      if (touchMode) {
+        clearTimeout(lpT); clearTimeout(hideT); lp0 = p;
+        lpT = setTimeout(() => {
+          lpT = 0;
+          if (pts.size === 1 && drag && sel === it) {
+            delShown = true; schedule();
+            try { if (navigator.vibrate) navigator.vibrate(15); } catch (_) {}
+          }
+        }, LP_MS);
+      }
     } else pendingDeselect = true;
-  } else if (pts.size === 2 && sel) {
+  } else if (pts.size === 2) hideDel();
+  if (pts.size === 2 && sel) {
     const [a, b] = [...pts.values()];
     pinch = {d0: dist(a, b) || 1, m0: mid(a, b), s0: sel.s, x0: sel.x, y0: sel.y};
     drag = null; pendingDeselect = false;
@@ -395,10 +415,14 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('pointermove', e => {
   const p = pos(e);
   if (!pts.has(e.pointerId)) {
-    if (e.pointerType === 'mouse' && img) cv.style.cursor = hitDel(p.x, p.y) ? 'pointer' : hit(p.x, p.y) ? 'grab' : 'default';
+    if (e.pointerType === 'mouse' && img) {
+      if (touchMode) { touchMode = false; hideDel(); schedule(); }
+      cv.style.cursor = hitDel(p.x, p.y) ? 'pointer' : hit(p.x, p.y) ? 'grab' : 'default';
+    }
     return;
   }
   pts.set(e.pointerId, p);
+  if (lp0 && dist(p, lp0) > LP_MOVE) hideDel();
   const iw = imgW * fit.s, ih = imgH * fit.s;
   if (pinch && sel && pts.size >= 2) {
     const [a, b] = [...pts.values()], m = mid(a, b);
@@ -414,6 +438,8 @@ cv.addEventListener('pointermove', e => {
 function up(e) {
   if (!pts.has(e.pointerId)) return;
   pts.delete(e.pointerId);
+  clearTimeout(lpT); lpT = 0; lp0 = null;
+  if (delShown && pts.size === 0) { clearTimeout(hideT); hideT = setTimeout(() => { delShown = false; schedule(); }, HIDE_MS); }
   const wasPinch = !!pinch;
   if (pts.size < 2) pinch = null;
   if (drag && drag.id === e.pointerId) drag = null;
