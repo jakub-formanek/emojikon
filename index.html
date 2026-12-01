@@ -70,6 +70,10 @@ h2{margin:0 0 10px;font-size:13px;font-weight:500;color:var(--mute)}
 .row .btn{flex:1}
 .inst{font-size:11px;color:var(--mute);margin:6px 0 0}
 .note{font-size:10.5px;color:var(--mute);margin:auto 0 0}
+.wipe{align-self:flex-start;margin:-14px 0 0;padding:0;border:0;background:none;color:var(--mute);font:11px/1.6 Rubik,system-ui,sans-serif;cursor:pointer;text-decoration:underline;text-decoration-color:#a9d3f7;text-decoration-thickness:1px;text-underline-offset:3px}
+.wipe:hover{text-decoration-color:#1d6fc4}
+.wipe.armed{color:var(--acc);text-decoration-color:var(--acc)}
+.wipe:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .stage{position:relative;background:var(--stage);overflow:hidden}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .bgbar{position:absolute;left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;pointer-events:none}
@@ -138,6 +142,7 @@ dialog p{margin:0;font-size:14px}
       <p class="inst" id="iosHint" hidden>Instalace na iPhonu a&nbsp;iPadu: Sdílet&nbsp;→ Přidat na plochu.</p>
     </section>
     <p class="note">Emoji: Noto Color Emoji z&nbsp;Google Fonts, licence SIL Open Font License&nbsp;1.1. Fotka se nikam neodesílá, vše probíhá v&nbsp;prohlížeči a&nbsp;rozdělaná práce se ukládá jen v&nbsp;tomto zařízení.</p>
+    <button class="wipe" id="wipe" type="button">Smazat všechna data</button>
   </aside>
   <main class="stage" id="stage">
     <canvas id="cv" tabindex="0" aria-label="Fotka s&nbsp;emoji"></canvas>
@@ -566,6 +571,36 @@ function sampleImage(kind = 'les') {
    Mobilní systém nainstalovanou PWA v pozadí často ukončí; po návratu se stav obnoví.
    Fotka (původní soubor) se ukládá do IndexedDB, rozmístění emoji do localStorage. */
 const SKEY = 'emojikon-scene-v1';
+/* ---------- Smazat všechna data ----------
+   Smaže uloženou scénu, seznam Vlastní, nahranou fotku a vrátí výchozí stav.
+   Pojistka: první klepnutí se zeptá, druhé (do 4 s) smaže. */
+let wipeT = 0;
+$('#wipe').addEventListener('click', () => {
+  const b = $('#wipe');
+  if (!b.classList.contains('armed')) {
+    b.classList.add('armed'); b.textContent = 'Opravdu smazat vše? Klepněte znovu.';
+    clearTimeout(wipeT);
+    wipeT = setTimeout(() => { b.classList.remove('armed'); b.textContent = 'Smazat všechna data'; }, 4000);
+    return;
+  }
+  clearTimeout(wipeT); b.classList.remove('armed'); b.textContent = 'Smazat všechna data';
+  wipeAll();
+});
+function wipeAll() {
+  clearTimeout(saveT);
+  try { Object.keys(localStorage).filter(k => k.startsWith('emojikon-')).forEach(k => localStorage.removeItem(k)); } catch (_) {}
+  idbDel('photo').catch(() => {});
+  if (photo) { try { URL.revokeObjectURL(photo.img.src); } catch (_) {} }
+  photo = null; custom = []; cEdit = false;
+  tab = Object.keys(EMOJI)[0]; drawTabs();
+  nextSize = 18; sizeIn.value = 18; sizeOut.textContent = '18\u00a0%';
+  items = [{ch: '🦊', x: .56, y: .7, s: 20}];
+  showScene('les');
+  select(items[0]);
+  loadGlyph('🦊').then(schedule);
+  $('#hint').hidden = false;
+  toast('Všechna data byla smazána.');
+}
 let dbP = null;
 function idb() {
   return dbP || (dbP = new Promise((res, rej) => {
