@@ -324,7 +324,7 @@ function render() {
 const DR = coarse ? 13 : 11;
 /* Dotyk: křížek se ukáže až po přidržení prstu na emoji (LP_MS bez pohybu a bez druhého prstu)
    a zmizí HIDE_MS po zvednutí prstu – při gestu roztažení se tak nedá omylem trefit. Myš: vždy. */
-const LP_MS = 500, HIDE_MS = 1000, LP_MOVE = 8;
+const LP_MS = 500, HIDE_MS = 1500, LP_MOVE = 8;
 let touchMode = coarse, delShown = false, lpT = 0, hideT = 0, lp0 = null;
 function hideDel() { clearTimeout(lpT); clearTimeout(hideT); lpT = 0; lp0 = null; if (delShown) { delShown = false; schedule(); } }
 function delPos(it) {
@@ -449,10 +449,21 @@ function up(e) {
 }
 cv.addEventListener('pointerup', up);
 cv.addEventListener('pointercancel', up);
+/* Kolečko: jeden zub = změna velikosti o 1 bod (%). Malé posuny touchpadu se sčítají, krok po 25 px. */
+let wAcc = 0;
 cv.addEventListener('wheel', e => {
   if (!sel) return;
   e.preventDefault();
-  setSize(sel.s * Math.exp(-e.deltaY * .0015));
+  let d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+  if (!d) return;
+  if (Math.abs(d) >= 25) wAcc = 0;
+  else {
+    if (wAcc && Math.sign(wAcc) !== Math.sign(d)) wAcc = 0;
+    wAcc += d;
+    if (Math.abs(wAcc) < 25) return;
+    d = wAcc; wAcc = 0;
+  }
+  setSize(Math.round(sel.s) + (d < 0 ? 1 : -1));
 }, {passive: false});
 document.addEventListener('keydown', e => {
   if (!sel || e.target.matches('input,button')) return;
