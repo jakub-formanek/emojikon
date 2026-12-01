@@ -1,5 +1,7 @@
 # Emojikon – emoji na fotku
 
+V rozhraní a v `<title>` se aplikace jmenuje **Emotikon FX** (repozitář a manifest PWA zatím `Emojikon`).
+
 Jednoduchá webová aplikace s jedinou funkcí: uživatel nahraje fotku, umístí na ni emoji (posun, změna velikosti) a výsledek exportuje jako jeden plochý obrázek PNG nebo JPEG v plném rozlišení fotky.
 
 Vše běží v prohlížeči, fotka se nikam neodesílá. Žádný backend, žádný build, žádné závislosti. Aplikace je instalovatelná PWA a po prvním spuštění funguje i offline.
@@ -31,7 +33,7 @@ Možné vylepšení kvůli GDPR: self-hosting fontů. Celý Noto Color Emoji má
 
 Dvousloupcová mřížka `.app`:
 
-- **Levý panel** (`aside.panel`, šířka `clamp(300px, 30vw, 440px)`): nadpis + tlačítko „Vybrat fotku“ (`<input type=file accept="image/*">`), záložky skupin emoji (`#tabs`, zalamují se, poslední je „Vlastní“), mřížka emoji (`#grid`), posuvník velikosti (`#size`, 3–80 %), tlačítka Odebrat / Odebrat vše, export Uložit PNG / Uložit JPEG, poznámka o licenci (10,5 px) a pod ní odkaz „Smazat všechna data“ (`#wipe`).
+- **Levý panel** (`aside.panel`, šířka `clamp(300px, 30vw, 440px)`): nadpis „Emotikon FX“ + tlačítko „Vybrat soubor“ (`<input type=file accept="image/*">`), záložky skupin emoji (`#tabs`, zalamují se, poslední je „Vlastní“), mřížka emoji (`#grid`), posuvník velikosti (`#size`, 3–80 %), tlačítka Odebrat / Odebrat vše, export Uložit PNG / Uložit JPEG, poznámka o licenci (10,5 px) a pod ní odkaz „Smazat všechna data“ (`#wipe`).
 - **Plocha** (`main.stage`) s jedním `<canvas id="cv">`, lištou nahoře (`.bgbar`: štítek ukázkového obrázku `#pill` – jen dokud není nahraná fotka, na vzorovém pozadí a širších displejích – a tlačítka `#bgChips`: název nahrané fotky a vzorová pozadí) a nápovědou (`#hint`, skryje se po prvním dotyku plátna).
 - Pod 720 px šířky: plátno nahoře (55 dvh), panel pod ním.
 
@@ -102,7 +104,7 @@ Při startu se zobrazí vzorové pozadí Les s liškou, aby šlo aplikaci hned v
 
 ## Vzorová pozadí
 
-Aplikace slouží i jako jednoduchý editor pro malé děti – místo fotky lze vybrat jedno z pěti kreslených pozadí. `SCENES = {les, hory, mesto, plaz, ostrov}` (klíč → popisek), aktuální v `bg`. Tlačítka v liště nahoře na ploše (`drawChips()`, aktivní má `aria-pressed=true` a akcentovou barvu), přepnutí `showScene(k)`. Emoji při přepnutí zůstávají.
+Aplikace slouží i jako jednoduchý editor pro malé děti – místo fotky lze vybrat jedno z pěti kreslených pozadí nebo prázdnou plochu. `SCENES = {les, hory, mesto, plaz, ostrov, prazdny}` (klíč → popisek), aktuální v `bg`. Tlačítka v liště nahoře na ploše (`drawChips()`, aktivní má `aria-pressed=true` a akcentovou barvu), přepnutí `showScene(k)`. Emoji při přepnutí zůstávají.
 
 Po nahrání fotky se štítek „Ukázkový obrázek – nahrajte vlastní fotku“ skryje a jako první tlačítko lišty se objeví **název souboru** (oválek `.pchip`, aktivní `.on`; uvnitř tlačítko `.bgc.photo` s data-photo a textem ve `.pname` zkráceným výpustkou – oválek nejvýš 240 px / 170 px na mobilu, celý název v `title`; vedle něj samostatně křížek `.pdel`, takže se název a křížek nikdy nepřekrývají). Klepnutí vrátí fotku (`showPhoto()`), takže omylem zvolené pozadí nic nezničí. Nová fotka nahradí předchozí. Křížek na konci oválku fotku smaže z paměti (`deletePhoto()`: uvolní objektovou URL, `idbDel('photo')`, `photo = null`) a plocha přejde na naposledy zvolené vzorové pozadí `bg`; emoji zůstávají, zobrazí se hláška. Bez potvrzení, stejně jako křížek u emoji.
 
@@ -113,6 +115,7 @@ Po nahrání fotky se štítek „Ukázkový obrázek – nahrajte vlastní fotk
 - **Město** – obloha, dvě vrstvy siluet výškových budov (světlejší vzadu, tmavší vpředu, nejvyšší s anténou), dole šedá plocha s obrubníkem.
 - **Pláž** – obloha se sluncem, zleva pruh zeleně, písek a moře; zvlněné rozhraní, u břehu bílá pěna.
 - **Ostrov** – pohled shora: modrá plocha (radiální přechod), zvlněný žlutý písečný ostrov se světlejším mělčím okrajem, nic dalšího.
+- **Prázdný** – jen šedá plocha `#d8d3c9` (barva pozadí plochy ve světlém režimu), export `prazdny-emoji.png`.
 
 ## Export
 

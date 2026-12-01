@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Emoji na fotku</title>
+<title>Emotikon FX</title>
 <meta name="description" content="Umístěte emoji na fotku a&nbsp;uložte ji jako PNG nebo JPEG.">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#efece6" media="(prefers-color-scheme: light)">
@@ -113,8 +113,8 @@ dialog p{margin:0;font-size:14px}
 <div class="app">
   <aside class="panel">
     <div class="head">
-      <h1>Emoji na fotku</h1>
-      <label class="btn pri" for="file">Vybrat fotku</label>
+      <h1>Emotikon FX</h1>
+      <label class="btn pri" for="file">Vybrat soubor</label>
       <input type="file" id="file" accept="image/*" hidden>
     </div>
     <section>
@@ -170,7 +170,7 @@ const EMOJI = {
 };
 const FONT = '"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif';
 const ACC = '#ff5a36', MIN = 3, MAX = 80;
-const SCENES = {les: 'Les', hory: 'Hory', mesto: 'Město', plaz: 'Pláž', ostrov: 'Ostrov'};
+const SCENES = {les: 'Les', hory: 'Hory', mesto: 'Město', plaz: 'Pláž', ostrov: 'Ostrov', prazdny: 'Prázdný'};
 const $ = s => document.querySelector(s);
 const cv = $('#cv'), ctx = cv.getContext('2d'), stage = $('#stage');
 const sizeIn = $('#size'), sizeOut = $('#sizeOut'), delBtn = $('#del'), clearBtn = $('#clear');
@@ -542,6 +542,9 @@ function sampleImage(kind = 'les') {
     shore.forEach(([px, py], i) => (i ? x.lineTo : x.moveTo).call(x, px + 22, py)); x.stroke(); x.restore();
     fillLeft(shore, '#f0d58c');
     fillLeft(edge(170, 360, 22, 7, 1), '#5f9a57');
+  } else if (kind === 'prazdny') {
+    /* jen šedá plocha v barvě pozadí plochy (světlý režim) */
+    x.fillStyle = '#d8d3c9'; x.fillRect(0, 0, W, H);
   } else if (kind === 'ostrov') {
     const g = x.createRadialGradient(W / 2, H / 2, 100, W / 2, H / 2, W * .65);
     g.addColorStop(0, '#4fb6e2'); g.addColorStop(1, '#1d68ab');
