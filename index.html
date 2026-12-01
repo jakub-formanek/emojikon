@@ -76,6 +76,12 @@ h2{margin:0 0 10px;font-size:13px;font-weight:500;color:var(--mute)}
 .wipe:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .stage{position:relative;background:var(--stage);overflow:hidden}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:4px}
+.zb{min-width:31px;height:31px;padding:0 8px;border:0;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font:500 16px/1 Rubik,system-ui,sans-serif;cursor:pointer}
+.zb:hover:not(:disabled){background:rgba(0,0,0,.72)}
+.zb:disabled{opacity:.4;cursor:default}
+.zb:focus-visible{outline:3px solid #fff;outline-offset:1px}
+.zpct{min-width:54px;font-size:11px;font-variant-numeric:tabular-nums}
 .bgbar{position:absolute;left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;pointer-events:none}
 .pill{padding:4px 12px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;line-height:17px}
 .bgchips{display:flex;flex-wrap:wrap;gap:4px;pointer-events:auto}
@@ -93,7 +99,7 @@ h2{margin:0 0 10px;font-size:13px;font-weight:500;color:var(--mute)}
 @media(max-width:600px){.pchip{max-width:170px}}
 .bgc:focus-visible{outline:3px solid #fff;outline-offset:1px}
 @media(max-width:600px){.pill{display:none}}
-.hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:8px 14px;border-radius:12px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;text-align:center;pointer-events:none}
+.hint{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:8px 14px;border-radius:12px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;text-align:center;pointer-events:none}
 .stage.drop::after{content:"Pusťte fotku sem";position:absolute;inset:12px;display:grid;place-items:center;border:3px dashed var(--acc);border-radius:16px;background:rgba(255,90,54,.12);font-size:20px;font-weight:500;color:var(--ink)}
 #toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-200%);visibility:hidden;padding:10px 16px;border-radius:12px;background:var(--ink);color:var(--panel);font-size:14px;transition:transform .25s;z-index:5;max-width:calc(100% - 32px)}
 #toast.on{transform:translate(-50%,0);visibility:visible}
@@ -148,6 +154,7 @@ dialog p{margin:0;font-size:14px}
     <canvas id="cv" tabindex="0" aria-label="Fotka s&nbsp;emoji"></canvas>
     <div class="bgbar"><span class="pill" id="pill">Ukázkový obrázek&nbsp;– nahrajte vlastní fotku</span><span class="bgchips" id="bgChips" role="toolbar" aria-label="Vzorová pozadí"></span></div>
     <div class="hint" id="hint"></div>
+    <div class="zoom" role="toolbar" aria-label="Přiblížení"><button class="zb" id="zOut" aria-label="Oddálit" disabled>−</button><button class="zb zpct" id="zFit" title="Zobrazit celý obrázek" aria-label="Zobrazit celý obrázek">100&nbsp;%</button><button class="zb" id="zIn" aria-label="Přiblížit">+</button></div>
   </main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -179,8 +186,8 @@ let items = [], sel = null, nextSize = 18, dpr = 1, fit = {x: 0, y: 0, s: 1}, qu
 
 const coarse = matchMedia('(pointer:coarse)').matches;
 $('#hint').textContent = coarse
-  ? 'Klepněte na emoji v\u00a0nabídce, posouvejte prstem, velikost měňte dvěma prsty. Podržením emoji se ukáže křížek pro smazání.'
-  : 'Klepněte na emoji vlevo, táhněte myší, velikost měňte kolečkem nebo posuvníkem.';
+  ? 'Klepněte na emoji v\u00a0nabídce a\u00a0posouvejte ho prstem. Roztažením dvěma prsty na emoji měníte jeho velikost, mimo emoji přiblížíte fotku. Podržením emoji se ukáže křížek pro smazání.'
+  : 'Klepněte na emoji vlevo, táhněte myší, velikost měňte kolečkem nebo posuvníkem. Fotku přiblížíte s\u00a0Ctrl + kolečko.';
 
 const loadGlyph = ch => (document.fonts && document.fonts.load ? document.fonts.load('64px "Noto Color Emoji"', ch) : Promise.resolve()).catch(() => {});
 
@@ -273,11 +280,46 @@ function layout() {
 }
 const ro = new ResizeObserver(layout); ro.observe(stage);
 
-function computeFit() {
+/* ---------- přiblížení zobrazení (jen náhled, export se nemění) ----------
+   vz = násobek přiblížení (1 = celý obrázek), vcx/vcy = bod obrázku (0–1) ve středu plochy. */
+const VMAX = 8;
+let vz = 1, vcx = .5, vcy = .5;
+function baseS() {
   const W = cv.width / dpr, H = cv.height / dpr, pad = W < 500 ? 8 : 20;
-  const s = Math.min((W - pad * 2) / imgW, (H - pad * 2) / imgH);
-  fit = {s, x: (W - imgW * s) / 2, y: (H - imgH * s) / 2};
+  return Math.min((W - pad * 2) / imgW, (H - pad * 2) / imgH);
 }
+function computeFit() {
+  const W = cv.width / dpr, H = cv.height / dpr, s = baseS() * vz, iw = imgW * s, ih = imgH * s;
+  let x = W / 2 - vcx * iw, y = H / 2 - vcy * ih;
+  /* menší obrázek na střed, větší nesmí odjet a nechat prázdný okraj */
+  x = iw <= W ? (W - iw) / 2 : Math.min(0, Math.max(W - iw, x));
+  y = ih <= H ? (H - ih) / 2 : Math.min(0, Math.max(H - ih, y));
+  vcx = (W / 2 - x) / iw; vcy = (H / 2 - y) / ih;
+  fit = {s, x, y};
+}
+const toImg = p => ({u: (p.x - fit.x) / (imgW * fit.s), v: (p.y - fit.y) / (imgH * fit.s)});
+/* Nastaví přiblížení nz tak, aby bod obrázku (u, v) ležel na místě plochy (px, py). */
+function placeAt(u, v, px, py, nz) {
+  vz = Math.min(VMAX, Math.max(1, nz));
+  const s = baseS() * vz, W = cv.width / dpr, H = cv.height / dpr;
+  vcx = (W / 2 - (px - u * imgW * s)) / (imgW * s);
+  vcy = (H / 2 - (py - v * imgH * s)) / (imgH * s);
+  updZoom(); schedule();
+}
+function zoomBy(f) {
+  if (!img) return;
+  computeFit();
+  const W = cv.width / dpr, H = cv.height / dpr, q = toImg({x: W / 2, y: H / 2});
+  placeAt(q.u, q.v, W / 2, H / 2, vz * f);
+}
+function resetView() { vz = 1; vcx = vcy = .5; updZoom(); schedule(); }
+function updZoom() {
+  $('#zFit').textContent = Math.round(vz * 100) + '\u00a0%';
+  $('#zOut').disabled = vz <= 1.001; $('#zIn').disabled = vz >= VMAX - .001;
+}
+$('#zIn').addEventListener('click', () => zoomBy(1.5));
+$('#zOut').addEventListener('click', () => zoomBy(1 / 1.5));
+$('#zFit').addEventListener('click', resetView);
 function drawEmoji(c, ch, cx, cy, px) {
   c.font = `${px}px ${FONT}`;
   c.textAlign = 'center'; c.textBaseline = 'alphabetic';
@@ -368,7 +410,7 @@ clearBtn.addEventListener('click', () => { items = []; select(null); });
 
 /* ---------- myš a dotyk ---------- */
 const pts = new Map();
-let drag = null, pinch = null, pendingDeselect = false;
+let drag = null, pinch = null, vpinch = null, pan = null, pendingDeselect = false;
 const pos = e => { const r = cv.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const mid = (a, b) => ({x: (a.x + b.x) / 2, y: (a.y + b.y) / 2});
@@ -404,12 +446,19 @@ cv.addEventListener('pointerdown', e => {
           }
         }, LP_MS);
       }
-    } else pendingDeselect = true;
-  } else if (pts.size === 2) hideDel();
-  if (pts.size === 2 && sel) {
+    } else {
+      /* mimo emoji: klepnutí zruší výběr, tažení posouvá (přiblížený) obrázek */
+      pendingDeselect = true;
+      pan = {id: e.pointerId, p0: p, moving: false, ...toImg(p)};
+    }
+  } else if (pts.size === 2) {
+    hideDel();
     const [a, b] = [...pts.values()];
-    pinch = {d0: dist(a, b) || 1, m0: mid(a, b), s0: sel.s, x0: sel.x, y0: sel.y};
-    drag = null; pendingDeselect = false;
+    /* aspoň jeden prst na vybraném emoji (s rezervou 16 px) = velikost emoji, jinak přiblížení fotky */
+    const onSel = q => { if (!sel || !items.includes(sel)) return false; const g = geom(sel), t = g.h + 16; return Math.abs(q.x - g.cx) <= t && Math.abs(q.y - g.cy) <= t; };
+    if (onSel(a) || onSel(b)) pinch = {d0: dist(a, b) || 1, m0: mid(a, b), s0: sel.s, x0: sel.x, y0: sel.y};
+    else { const m = mid(a, b); vpinch = {d0: dist(a, b) || 1, z0: vz, ...toImg(m)}; }
+    drag = null; pan = null; pendingDeselect = false;
   }
 });
 cv.addEventListener('pointermove', e => {
@@ -424,7 +473,10 @@ cv.addEventListener('pointermove', e => {
   pts.set(e.pointerId, p);
   if (lp0 && dist(p, lp0) > LP_MOVE) hideDel();
   const iw = imgW * fit.s, ih = imgH * fit.s;
-  if (pinch && sel && pts.size >= 2) {
+  if (vpinch && pts.size >= 2) {
+    const [a, b] = [...pts.values()], m = mid(a, b);
+    placeAt(vpinch.u, vpinch.v, m.x, m.y, vpinch.z0 * dist(a, b) / vpinch.d0);
+  } else if (pinch && sel && pts.size >= 2) {
     const [a, b] = [...pts.values()], m = mid(a, b);
     setSize(pinch.s0 * dist(a, b) / pinch.d0);
     sel.x = c01(pinch.x0 + (m.x - pinch.m0.x) / iw);
@@ -433,6 +485,9 @@ cv.addEventListener('pointermove', e => {
     sel.x = c01(drag.x0 + (p.x - drag.p0.x) / iw);
     sel.y = c01(drag.y0 + (p.y - drag.p0.y) / ih);
     schedule();
+  } else if (pan && pan.id === e.pointerId) {
+    if (!pan.moving && dist(p, pan.p0) > 6) { pan.moving = true; pendingDeselect = false; if (e.pointerType === 'mouse') cv.style.cursor = 'grabbing'; }
+    if (pan.moving) placeAt(pan.u, pan.v, p.x, p.y, vz);
   }
 });
 function up(e) {
@@ -440,8 +495,10 @@ function up(e) {
   pts.delete(e.pointerId);
   clearTimeout(lpT); lpT = 0; lp0 = null;
   if (delShown && pts.size === 0) { clearTimeout(hideT); hideT = setTimeout(() => { delShown = false; schedule(); }, HIDE_MS); }
-  const wasPinch = !!pinch;
-  if (pts.size < 2) pinch = null;
+  const wasPinch = !!pinch, wasV = !!vpinch;
+  if (pts.size < 2) { pinch = null; vpinch = null; }
+  if (pan && pan.id === e.pointerId) pan = null;
+  if (wasV && pts.size === 1) { const [id, p] = [...pts.entries()][0]; pan = {id, p0: p, moving: true, ...toImg(p)}; }
   if (drag && drag.id === e.pointerId) drag = null;
   if (wasPinch && pts.size === 1 && sel) { const [id, p] = [...pts.entries()][0]; startDrag(id, p); }
   if (pts.size === 0 && pendingDeselect) { pendingDeselect = false; select(null); }
@@ -452,10 +509,16 @@ cv.addEventListener('pointercancel', up);
 /* Kolečko: jeden zub = změna velikosti o 1 bod (%). Malé posuny touchpadu se sčítají, krok po 25 px. */
 let wAcc = 0;
 cv.addEventListener('wheel', e => {
-  if (!sel) return;
+  if (!img) return;
   e.preventDefault();
   let d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
   if (!d) return;
+  /* Ctrl + kolečko (i stažení prstů na touchpadu) nebo kolečko bez vybraného emoji = přiblížení fotky u ukazatele */
+  if (e.ctrlKey || !sel) {
+    const p = pos(e); computeFit(); const q = toImg(p);
+    placeAt(q.u, q.v, p.x, p.y, vz * Math.exp(-Math.max(-100, Math.min(100, d)) * .002));
+    return;
+  }
   if (Math.abs(d) >= 25) wAcc = 0;
   else {
     if (wAcc && Math.sign(wAcc) !== Math.sign(d)) wAcc = 0;
@@ -476,6 +539,7 @@ document.addEventListener('keydown', e => {
 /* ---------- načtení fotky ---------- */
 function setImage(src, w, h, name, sample) {
   img = src; imgW = w; imgH = h; baseName = name; isSample = !!sample;
+  resetView();
   $('#pill').hidden = !sample || !!photo;
   drawChips();
   select(sel); render();
