@@ -20,7 +20,9 @@
    PICTURE: samotná fotka s emoji je obraz, zabírá většinu plochy
    COLOUR and TYPE: teplý papír, tmavý inkoust, rajčatově červený akcent; Rubik
    LAYOUT: panel vlevo, plátno vpravo; na mobilu plátno nahoře, panel pod ním */
-:root{color-scheme:light dark;
+@font-face{font-family:"OpenMoji";src:url(fonts/OpenMoji.woff2?v=17b) format("woff2");font-display:swap}
+@font-face{font-family:"Fluent Emoji Color";src:url(fonts/FluentEmojiColor.woff2?v=1) format("woff2");font-display:swap}
+:root{--efont:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif;color-scheme:light dark;
   --bg:light-dark(#efece6,#16140f);--panel:light-dark(#fffdf8,#201d17);
   --ink:light-dark(#1d1b17,#f3efe6);--mute:light-dark(#6b665c,#a8a195);
   --line:light-dark(#e2ddd2,#3a352c);--chip:light-dark(#f3efe7,#2b2720);
@@ -44,18 +46,25 @@ h2{margin:0 0 10px;font-size:13px;font-weight:500;color:var(--mute)}
 .btn.pri{background:var(--acc);border-color:transparent;color:#fff}
 .btn.pri:hover{background:var(--acc2)}
 .btn:disabled{opacity:.45;cursor:default}
+.h2row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;margin-bottom:10px}
+.h2row h2{margin:0}
+.seg{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--mute)}
+.seg button{min-height:25px;padding:0 9px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mute);font:500 11px Rubik,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.seg button[aria-checked=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.seg button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.stylenote{font-size:10.5px;color:var(--mute);margin:-4px 0 8px}
 .tabs{display:flex;flex-wrap:wrap;gap:4px}
 .tab{flex:none;white-space:nowrap;min-height:25px;padding:0 8px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mute);font:500 11px Rubik,system-ui,sans-serif;cursor:pointer}
 .tab[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(32px,1fr));gap:4px;margin-top:6px}
-.em{aspect-ratio:1;min-height:31px;border:0;border-radius:8px;background:var(--chip);font:20px/1 "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif;cursor:pointer;padding:0;transition:transform .12s}
+.em{aspect-ratio:1;min-height:31px;border:0;border-radius:8px;background:var(--chip);font:20px/1 var(--efont);cursor:pointer;padding:0;transition:transform .12s}
 .em:hover{transform:scale(1.12)}
 .em.del{box-shadow:inset 0 0 0 2px var(--acc);position:relative}
 .em.del::after{content:"×";position:absolute;top:-5px;right:-5px;width:15px;height:15px;border-radius:50%;background:var(--acc);color:#fff;font:700 11px/15px Rubik,sans-serif}
 .cform{grid-column:1/-1;display:flex;gap:6px;align-items:center}
 .cform input{flex:1;height:31px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:16px Rubik,system-ui,sans-serif}
 .cform input::placeholder{font-size:12px;color:var(--mute)}
-.cprev{flex:none;display:grid;place-items:center;width:31px;height:31px;border-radius:8px;background:var(--chip);font:20px/1 "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif;overflow:hidden}
+.cprev{flex:none;display:grid;place-items:center;width:31px;height:31px;border-radius:8px;background:var(--chip);font:20px/1 var(--efont);overflow:hidden}
 .cfoot{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 0;font-size:11px;color:var(--mute)}
 .cempty{display:block}
 .size{display:flex;align-items:center;gap:8px}
@@ -70,6 +79,7 @@ h2{margin:0 0 10px;font-size:13px;font-weight:500;color:var(--mute)}
 .row .btn{flex:1}
 .inst{font-size:11px;color:var(--mute);margin:6px 0 0}
 .note{font-size:10.5px;color:var(--mute);margin:auto 0 0}
+.note a{color:inherit}
 .wipe{align-self:flex-start;margin:-14px 0 0;padding:0;border:0;background:none;color:var(--mute);font:11px/1.6 Rubik,system-ui,sans-serif;cursor:pointer;text-decoration:underline;text-decoration-color:#a9d3f7;text-decoration-thickness:1px;text-underline-offset:3px}
 .wipe:hover{text-decoration-color:#1d6fc4}
 .wipe.armed{color:var(--acc);text-decoration-color:var(--acc)}
@@ -124,7 +134,8 @@ dialog p{margin:0;font-size:14px}
       <input type="file" id="file" accept="image/*" hidden>
     </div>
     <section>
-      <h2>Emoji</h2>
+      <div class="h2row"><h2>Emoji</h2><div class="seg" id="styleSeg" role="radiogroup" aria-label="Písmo emoji">Písmo:</div></div>
+      <p class="stylenote" id="styleNote" hidden>Při sdílení obrázku s&nbsp;OpenMoji uveďte: emoji OpenMoji (openmoji.org), licence CC BY-SA&nbsp;4.0.</p>
       <div class="tabs" id="tabs" role="toolbar" aria-label="Skupiny emoji"></div>
       <div class="grid" id="grid"></div>
     </section>
@@ -147,7 +158,7 @@ dialog p{margin:0;font-size:14px}
       <div class="row"><button class="btn" id="install" hidden>Nainstalovat aplikaci</button></div>
       <p class="inst" id="iosHint" hidden>Instalace na iPhonu a&nbsp;iPadu: Sdílet&nbsp;→ Přidat na plochu.</p>
     </section>
-    <p class="note">Emoji: Noto Color Emoji z&nbsp;Google Fonts, licence SIL Open Font License&nbsp;1.1. Fotka se nikam neodesílá, vše probíhá v&nbsp;prohlížeči a&nbsp;rozdělaná práce se ukládá jen v&nbsp;tomto zařízení.</p>
+    <p class="note">Písma emoji: Noto Color Emoji (Google, licence SIL Open Font License&nbsp;1.1), OpenMoji (<a href="https://openmoji.org" target="_blank" rel="noopener">openmoji.org</a>, licence CC BY-SA&nbsp;4.0), Fluent Emoji (Microsoft, licence MIT). Fotka se nikam neodesílá, vše probíhá v&nbsp;prohlížeči a&nbsp;rozdělaná práce se ukládá jen v&nbsp;tomto zařízení.</p>
     <button class="wipe" id="wipe" type="button">Smazat všechna data</button>
   </aside>
   <main class="stage" id="stage">
@@ -175,7 +186,14 @@ const EMOJI = {
   'Vlajky': '🇨🇿 🇸🇰 🇵🇱 🇩🇪 🇦🇹 🇭🇺 🇺🇦 🇪🇺 🇬🇧 🇮🇪 🇫🇷 🇮🇹 🇪🇸 🇵🇹 🇳🇱 🇧🇪 🇱🇺 🇨🇭 🇸🇪 🇳🇴 🇫🇮 🇩🇰 🇮🇸 🇬🇷 🇭🇷 🇸🇮 🇷🇴 🇧🇬 🇱🇹 🇱🇻 🇪🇪 🇺🇸 🇨🇦 🇲🇽 🇧🇷 🇦🇷 🇯🇵 🇰🇷 🇨🇳 🇮🇳 🇦🇺 🇳🇿 🇿🇦 🇹🇷 🇮🇱 🇪🇬 🏁 🚩 🏳️ 🏴 🏳️‍🌈 🏴‍☠️',
   'Věci': '🎈 🎉 🎊 🎁 🎀 👑 🎩 🕶️ 👓 💍 💎 🎓 🧢 📷 🎥 💡 🔑 🔒 ⏰ 📌 📍 🚗 🚲 ✈️ 🚀 ⛵ 🏠 ⛺ 🪵 🕯️'
 };
-const FONT = '"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif';
+/* Písma emoji: Noto (Google Fonts), OpenMoji a Fluent Emoji Color (vlastní soubory ve složce fonts/).
+   Chybějící znaky (např. vlajky ve Fluent) se vykreslí záložním Noto. */
+const NOTO = '"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif';
+const STYLES = {noto: {name: 'Noto', family: '"Noto Color Emoji"'}, openmoji: {name: 'OpenMoji', family: '"OpenMoji"'}, fluent: {name: 'Fluent', family: '"Fluent Emoji Color"'}};
+const STKEY = 'emojikon-style-v1';
+let style = 'noto';
+try { const v = localStorage.getItem(STKEY); if (v && STYLES[v]) style = v; } catch (_) {}
+const fontStack = () => style === 'noto' ? NOTO : STYLES[style].family + ',' + NOTO;
 const ACC = '#ff5a36', MIN = 3, MAX = 80;
 const SCENES = {les: 'Les', hory: 'Hory', mesto: 'Město', plaz: 'Pláž', ostrov: 'Ostrov', prazdny: 'Prázdný'};
 const $ = s => document.querySelector(s);
@@ -189,7 +207,24 @@ $('#hint').textContent = coarse
   ? 'Klepněte na emoji v\u00a0nabídce a\u00a0posouvejte ho prstem. Roztažením dvěma prsty na emoji měníte jeho velikost, mimo emoji přiblížíte fotku. Podržením emoji se ukáže křížek pro smazání.'
   : 'Klepněte na emoji vlevo, táhněte myší, velikost měňte kolečkem nebo posuvníkem. Fotku přiblížíte s\u00a0Ctrl + kolečko.';
 
-const loadGlyph = ch => (document.fonts && document.fonts.load ? document.fonts.load('64px "Noto Color Emoji"', ch) : Promise.resolve()).catch(() => {});
+const loadGlyph = ch => (document.fonts && document.fonts.load
+  ? Promise.all([document.fonts.load('64px "Noto Color Emoji"', ch), style === 'noto' ? 0 : document.fonts.load('64px ' + STYLES[style].family, ch)])
+  : Promise.resolve()).catch(() => {});
+function drawStyle() {
+  $('#styleSeg').innerHTML = 'Písmo:' + Object.entries(STYLES).map(([k, v]) => `<button type="button" role="radio" data-st="${k}" aria-checked="${k === style}">${v.name}</button>`).join('');
+  $('#styleNote').hidden = style !== 'openmoji';
+  document.documentElement.style.setProperty('--efont', fontStack());
+}
+function setStyle(k) {
+  if (!STYLES[k]) k = 'noto';
+  style = k; drawStyle();
+  try { k === 'noto' ? localStorage.removeItem(STKEY) : localStorage.setItem(STKEY, k); } catch (_) {}
+  items.forEach(it => loadGlyph(it.ch).then(schedule));
+  schedule();
+}
+$('#styleSeg').addEventListener('click', e => { const b = e.target.closest('button[data-st]'); if (b) setStyle(b.dataset.st); });
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => schedule());
+drawStyle();
 
 /* ---------- nabídka emoji ---------- */
 const CUSTOM = 'Vlastní', CKEY = 'emojikon-custom-v1', CMAX = 100;
@@ -321,7 +356,7 @@ $('#zIn').addEventListener('click', () => zoomBy(1.5));
 $('#zOut').addEventListener('click', () => zoomBy(1 / 1.5));
 $('#zFit').addEventListener('click', resetView);
 function drawEmoji(c, ch, cx, cy, px) {
-  c.font = `${px}px ${FONT}`;
+  c.font = `${px}px ${fontStack()}`;
   c.textAlign = 'center'; c.textBaseline = 'alphabetic';
   const m = c.measureText(ch);
   const a = m.actualBoundingBoxAscent || px * .8, d = m.actualBoundingBoxDescent || px * .2;
@@ -698,6 +733,7 @@ function wipeAll() {
   photo = null; custom = []; cEdit = false;
   tab = Object.keys(EMOJI)[0]; drawTabs();
   nextSize = 18; sizeIn.value = 18; sizeOut.textContent = '18\u00a0%';
+  setStyle('noto');
   items = [{ch: '🦊', x: .56, y: .7, s: 20}];
   showScene('les');
   select(items[0]);
@@ -872,7 +908,10 @@ if ('serviceWorker' in navigator && !inClaude && (location.protocol === 'https:'
   /* Pro práci offline jednou načíst glyfy všech emoji z nabídky – service worker si je uloží. */
   const warm = () => {
     const all = Object.values(EMOJI).join(' ').replace(/ /g, '') + custom.join('');
-    if (document.fonts && document.fonts.load) document.fonts.load('20px "Noto Color Emoji"', all).catch(() => {});
+    if (document.fonts && document.fonts.load) {
+      document.fonts.load('20px "Noto Color Emoji"', all).catch(() => {});
+      if (style !== 'noto') document.fonts.load('20px ' + STYLES[style].family, all).catch(() => {});
+    }
   };
   if (navigator.serviceWorker.controller) setTimeout(warm, 2500);
   else navigator.serviceWorker.addEventListener('controllerchange', () => setTimeout(warm, 1000), {once: true});

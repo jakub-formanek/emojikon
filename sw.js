@@ -1,7 +1,8 @@
 /* Emojikon – service worker
    Při každém vydání změnit VERSION, aby se obnovila mezipaměť aplikace.
-   Fonty mají vlastní trvalou mezipaměť (FONTS), verze ji nemaže. */
-const VERSION = 'emojikon-v12';
+   Fonty (Google Fonts i vlastní fonts/*.woff2) mají vlastní trvalou mezipaměť (FONTS), verze ji nemaže.
+   Vlastní fonty se ukládají až při prvním použití (nejsou v CORE, jsou velké); při jejich změně zvýšit ?v= v CSS. */
+const VERSION = 'emojikon-v13';
 const FONTS = 'emojikon-fonts';
 const CORE = [
   './',
@@ -31,6 +32,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (req.mode === 'navigate') e.respondWith(networkFirst(req));
+  else if (url.origin === location.origin && url.pathname.includes('/fonts/')) e.respondWith(cacheFirst(req, FONTS));
   else if (url.origin === location.origin) e.respondWith(staleWhileRevalidate(req, VERSION));
   else if (url.hostname === 'fonts.gstatic.com') e.respondWith(cacheFirst(req, FONTS));
   else if (url.hostname === 'fonts.googleapis.com') e.respondWith(staleWhileRevalidate(req, FONTS));

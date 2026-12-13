@@ -8,7 +8,8 @@ Vše běží v prohlížeči, fotka se nikam neodesílá. Žádný backend, žá
 
 ## Soubory
 
-- `index.html` – celá aplikace (HTML + CSS + JS, cca 880 řádků).
+- `index.html` – celá aplikace (HTML + CSS + JS, cca 920 řádků).
+- `fonts/` – vlastní hostovaná písma emoji: `OpenMoji.woff2` (≈ 1 MB) a `FluentEmojiColor.woff2` (≈ 3 MB) + licenční soubory `LICENSE-OpenMoji.txt`, `LICENSE-FluentEmoji.txt` (popis původu a úprav).
 - `manifest.json` – manifest PWA (název, ikony, `display: standalone`, barvy).
 - `sw.js` – service worker (mezipaměť pro offline).
 - `icons/` – `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (obsah v bezpečné zóně 80 %), `apple-touch-icon.png` (180 px), `favicon-32.png`. Motiv: natočená fotka s krajinou a 😀 na akcentové ploše `#ff5a36`, vykresleno přes canvas fontem Noto Color Emoji.
@@ -16,7 +17,7 @@ Vše běží v prohlížeči, fotka se nikam neodesílá. Žádný backend, žá
 
 ## Nasazení
 
-Statické soubory. Produkčně běží na WEDOS webhostingu na `https://formanek.name/apps/emo/` – přes FTP nahrát do cílové složky `index.html`, `manifest.json`, `sw.js` a složku `icons/` (`CLAUDE.md` není potřeba). Všechny cesty jsou relativní, aplikace funguje v libovolné složce. HTTPS je pro PWA nutné (service worker běží jen na HTTPS nebo localhost). Aplikace funguje i jako artefakt na claude.ai (viz Export níže).
+Statické soubory. Produkčně běží na WEDOS webhostingu na `https://formanek.name/apps/emo/` – přes FTP nahrát do cílové složky `index.html`, `manifest.json`, `sw.js` a složky `icons/` a `fonts/` (`CLAUDE.md` není potřeba). Všechny cesty jsou relativní, aplikace funguje v libovolné složce. HTTPS je pro PWA nutné (service worker běží jen na HTTPS nebo localhost). Aplikace funguje i jako artefakt na claude.ai (viz Export níže).
 
 ## Externí zdroje
 
@@ -27,13 +28,22 @@ Jediný externí požadavek je stylesheet z Google Fonts:
 
 Fallback fontů pro emoji: `"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif` (konstanta `FONT`). Pokud by se Noto nenačetl (např. Safari a formát fontu), vykreslí se systémové emoji.
 
+### Volitelná písma emoji (vlastní soubory v `fonts/`)
+
+Přepínač „Písmo:“ vedle nadpisu Emoji (`#styleSeg`, `STYLES = {noto, openmoji, fluent}`, uloženo v `localStorage` `emojikon-style-v1`, výchozí Noto). Písmo platí pro celou scénu – nabídku (CSS proměnná `--efont`), plátno i export (`fontStack()` = zvolené písmo + záložní Noto). Chybějící znaky (Fluent nemá vlajky států, vlastní znaky mimo podmnožinu) se vykreslí Noto.
+
+- **OpenMoji** (openmoji.org, verze 17) – licence **CC BY-SA 4.0**: vyžaduje uvedení autora a sdílení pod stejnou licencí. Font `OpenMoji-color-glyf_colr_0` (COLRv0 – funguje i v Safari). **Upraven**: do GSUB doplněny ligatury ZWJ sekvencí i bez `U+FE0F` (`/tmp/fixom.py` v historii práce: pro každou ligaturu obsahující glyf FE0F přidána kopie bez něj, seřazeno od nejdelší) – Chromium VS16 před tvarováním vynechává a 🐻‍❄️, 🏳️‍🌈, 🏴‍☠️ by se jinak rozpadly na dva znaky. Při zvoleném OpenMoji se pod přepínačem ukáže upozornění, že při sdílení obrázku je třeba uvést „emoji OpenMoji (openmoji.org), licence CC BY-SA 4.0“.
+- **Fluent Emoji Color** (Microsoft, licence **MIT**) z webfontu tetunori/fluent-emoji-webfont (MIT). Zmenšeno fontTools: všechny jednoznakové emoji bez odstínů pleti + sekvence z nabídky (`layout_closure = False`), bez bitmapových tabulek CBDT/CBLC; ponechány COLRv1 (Chrome, Firefox) i SVG (Safari). Fluent nemá vlajky států → Noto.
+- `@font-face` s `font-display: swap` a verzí v URL (`?v=17b`, `?v=1`) – při změně souboru verzi zvýšit, service worker je ukládá cache-first do trvalé mezipaměti `emojikon-fonts` (až při prvním použití, nejsou v `CORE`). Offline zahřátí (`warm()`) načte glyfy nabídky i ve zvoleném písmu.
+- Po načtení fontu překreslí plátno `document.fonts` `loadingdone`. „Smazat všechna data“ vrací Noto.
+
 Možné vylepšení kvůli GDPR: self-hosting fontů. Celý Noto Color Emoji má přes 20 MB – vhodné je podmnožit ho jen na emoji z nabídky (řádově stovky kB).
 
 ## Rozhraní
 
 Dvousloupcová mřížka `.app`:
 
-- **Levý panel** (`aside.panel`, šířka `clamp(300px, 30vw, 440px)`): nadpis „Emotikon FX“ + tlačítko „Vybrat soubor“ (`<input type=file accept="image/*">`), záložky skupin emoji (`#tabs`, zalamují se, poslední je „Vlastní“), mřížka emoji (`#grid`), posuvník velikosti (`#size`, 3–80 %), tlačítka Odebrat / Odebrat vše, export Uložit PNG / Uložit JPEG, poznámka o licenci (10,5 px) a pod ní odkaz „Smazat všechna data“ (`#wipe`).
+- **Levý panel** (`aside.panel`, šířka `clamp(300px, 30vw, 440px)`): nadpis „Emotikon FX“ + tlačítko „Vybrat soubor“ (`<input type=file accept="image/*">`), záložky skupin emoji (`#tabs`, zalamují se, poslední je „Vlastní“), mřížka emoji (`#grid`), posuvník velikosti (`#size`, 3–80 %), tlačítka Odebrat / Odebrat vše, export Uložit PNG / Uložit JPEG, poznámka o licencích písem (10,5 px, odkaz na openmoji.org) a pod ní odkaz „Smazat všechna data“ (`#wipe`).
 - **Plocha** (`main.stage`) s jedním `<canvas id="cv">`, lištou nahoře (`.bgbar`: štítek ukázkového obrázku `#pill` – jen dokud není nahraná fotka, na vzorovém pozadí a širších displejích – a tlačítka `#bgChips`: název nahrané fotky a vzorová pozadí) nápovědou (`#hint`, 52 px nad spodním okrajem, skryje se po prvním dotyku plátna) a vpravo dole ovládáním přiblížení (`.zoom`: `#zOut` −, `#zFit` s aktuálním přiblížením v %, klepnutí = celý obrázek, `#zIn` +).
 - Pod 720 px šířky: plátno nahoře (55 dvh), panel pod ním.
 
@@ -167,7 +177,7 @@ Mobilní systém nainstalovanou PWA v pozadí často ukončí a po návratu se s
 
 ## Testování
 
-Ověřeno v Chromiu (desktop 1534 × 773, 1100 × 700, mobilní emulace 390 × 780 s dotykem) a uživatelem v reálném provozu na serveru. PWA: přes `python3 -m http.server` na localhostu – `Page.getInstallabilityErrors` (CDP) bez chyb, service worker aktivní, offline reload a offline export fungují. Autosave: nahrát fotku, přidat a posunout emoji, zavřít stránku a otevřít znovu → export je pixelově shodný s exportem před zavřením; po „Odebrat vše“ a znovunačtení zůstane plocha bez emoji. Vlastní: převod všech formátů kódu, limit 100 (102 přidání → 100 a hláška), odebírání v režimu úprav, obnova seznamu i záložky po znovunačtení; kontextové menu zablokované na plátně a záložkách, v poli povolené. Pozadí: všech pět přepnout a prohlédnout, po znovunačtení se obnoví zvolené, export `hory-emoji.png`; křížek odebere vybrané emoji. Fotka: nahrát, přepnout na pozadí, tlačítkem s názvem souboru zpět (export v rozměru fotky), totéž po znovunačtení. Křížek u názvu: fotka zmizí z lišty i z IndexedDB, plocha přejde na poslední pozadí, po znovunačtení se nevrátí. Dotykový křížek (CDP `Input.dispatchTouchEvent`): krátké klepnutí na místo křížku ani roztažení s prstem na něm emoji nesmaže; přidržení 0,7 s + klepnutí na křížek smaže (i 1,3 s po zvednutí prstu); po 1,8 s od zvednutí prstu už křížek nereaguje; tažení křížek neukáže; myší se maže hned. Kolečko: 3 zuby nahoru = +3 body, pět malých posunů po 10 px = +2 body. Přiblížení: roztažení dvěma prsty mimo emoji přiblíží (velikost emoji beze změny), s prstem na emoji mění velikost emoji (přiblížení beze změny); posun jedním prstem výběr nezruší, klepnutí mimo emoji ano; export při přiblížení pixelově shodný; tlačítka +, − a 100 %; na desktopu Ctrl + kolečko přibližuje, samotné kolečko s vybraným emoji mění velikost. Smazat všechna data: první klepnutí jen ptá a po 4 s se vrátí, dvě klepnutí smažou fotku, Vlastní, záložku i velikost, stav po znovunačtení je výchozí. Pozor: v testovacím kontejneru Claude je `fonts.googleapis.com` blokovaný, emoji se tam vykreslují lokálně nainstalovaným Noto. Při změnách kontrolovat: tažení, pinch na mobilu, kolečko, export PNG i JPEG (rozměr = rozměr fotky), viditelnost všech záložek a emoji v panelu, světlý i tmavý režim.
+Ověřeno v Chromiu (desktop 1534 × 773, 1100 × 700, mobilní emulace 390 × 780 s dotykem) a uživatelem v reálném provozu na serveru. PWA: přes `python3 -m http.server` na localhostu – `Page.getInstallabilityErrors` (CDP) bez chyb, service worker aktivní, offline reload a offline export fungují. Autosave: nahrát fotku, přidat a posunout emoji, zavřít stránku a otevřít znovu → export je pixelově shodný s exportem před zavřením; po „Odebrat vše“ a znovunačtení zůstane plocha bez emoji. Vlastní: převod všech formátů kódu, limit 100 (102 přidání → 100 a hláška), odebírání v režimu úprav, obnova seznamu i záložky po znovunačtení; kontextové menu zablokované na plátně a záložkách, v poli povolené. Pozadí: všech pět přepnout a prohlédnout, po znovunačtení se obnoví zvolené, export `hory-emoji.png`; křížek odebere vybrané emoji. Fotka: nahrát, přepnout na pozadí, tlačítkem s názvem souboru zpět (export v rozměru fotky), totéž po znovunačtení. Křížek u názvu: fotka zmizí z lišty i z IndexedDB, plocha přejde na poslední pozadí, po znovunačtení se nevrátí. Dotykový křížek (CDP `Input.dispatchTouchEvent`): krátké klepnutí na místo křížku ani roztažení s prstem na něm emoji nesmaže; přidržení 0,7 s + klepnutí na křížek smaže (i 1,3 s po zvednutí prstu); po 1,8 s od zvednutí prstu už křížek nereaguje; tažení křížek neukáže; myší se maže hned. Kolečko: 3 zuby nahoru = +3 body, pět malých posunů po 10 px = +2 body. Přiblížení: roztažení dvěma prsty mimo emoji přiblíží (velikost emoji beze změny), s prstem na emoji mění velikost emoji (přiblížení beze změny); posun jedním prstem výběr nezruší, klepnutí mimo emoji ano; export při přiblížení pixelově shodný; tlačítka +, − a 100 %; na desktopu Ctrl + kolečko přibližuje, samotné kolečko s vybraným emoji mění velikost. Písma: přepnutí Noto/OpenMoji/Fluent změní nabídku, plátno i export; 🐻‍❄️ a 🏳️‍🌈 mají v každém písmu šířku jednoho znaku (měřeno `measureText`); vlajky ve Fluent přes Noto; volba přežije znovunačtení, smazání dat vrátí Noto. Smazat všechna data: první klepnutí jen ptá a po 4 s se vrátí, dvě klepnutí smažou fotku, Vlastní, záložku i velikost, stav po znovunačtení je výchozí. Pozor: v testovacím kontejneru Claude je `fonts.googleapis.com` blokovaný, emoji se tam vykreslují lokálně nainstalovaným Noto. Při změnách kontrolovat: tažení, pinch na mobilu, kolečko, export PNG i JPEG (rozměr = rozměr fotky), viditelnost všech záložek a emoji v panelu, světlý i tmavý režim.
 
 ## Konvence
 
