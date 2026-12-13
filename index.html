@@ -21,6 +21,7 @@
    COLOUR and TYPE: teplý papír, tmavý inkoust, rajčatově červený akcent; Rubik
    LAYOUT: panel vlevo, plátno vpravo; na mobilu plátno nahoře, panel pod ním */
 @font-face{font-family:"OpenMoji";src:url(fonts/OpenMoji.woff2?v=17b) format("woff2");font-display:swap}
+@font-face{font-family:"Twemoji";src:url(fonts/Twemoji.woff2?v=17) format("woff2");font-display:swap}
 @font-face{font-family:"Fluent Emoji Color";src:url(fonts/FluentEmojiColor.woff2?v=1) format("woff2");font-display:swap}
 :root{--efont:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif;color-scheme:light dark;
   --bg:light-dark(#efece6,#16140f);--panel:light-dark(#fffdf8,#201d17);
@@ -135,7 +136,7 @@ dialog p{margin:0;font-size:14px}
     </div>
     <section>
       <div class="h2row"><h2>Emoji</h2><div class="seg" id="styleSeg" role="radiogroup" aria-label="Písmo emoji">Písmo:</div></div>
-      <p class="stylenote" id="styleNote" hidden>Při sdílení obrázku s&nbsp;OpenMoji uveďte: emoji OpenMoji (openmoji.org), licence CC BY-SA&nbsp;4.0.</p>
+      <p class="stylenote" id="styleNote" hidden></p>
       <div class="tabs" id="tabs" role="toolbar" aria-label="Skupiny emoji"></div>
       <div class="grid" id="grid"></div>
     </section>
@@ -158,7 +159,7 @@ dialog p{margin:0;font-size:14px}
       <div class="row"><button class="btn" id="install" hidden>Nainstalovat aplikaci</button></div>
       <p class="inst" id="iosHint" hidden>Instalace na iPhonu a&nbsp;iPadu: Sdílet&nbsp;→ Přidat na plochu.</p>
     </section>
-    <p class="note">Písma emoji: Noto Color Emoji (Google, licence SIL Open Font License&nbsp;1.1), OpenMoji (<a href="https://openmoji.org" target="_blank" rel="noopener">openmoji.org</a>, licence CC BY-SA&nbsp;4.0), Fluent Emoji (Microsoft, licence MIT). Fotka se nikam neodesílá, vše probíhá v&nbsp;prohlížeči a&nbsp;rozdělaná práce se ukládá jen v&nbsp;tomto zařízení.</p>
+    <p class="note">Písma emoji: Noto Color Emoji (Google, licence SIL Open Font License&nbsp;1.1), OpenMoji (<a href="https://openmoji.org" target="_blank" rel="noopener">openmoji.org</a>, licence CC BY-SA&nbsp;4.0), Fluent Emoji (Microsoft, licence MIT), Twemoji (Twitter a&nbsp;<a href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener">jdecked</a>, grafika CC-BY&nbsp;4.0). Fotka se nikam neodesílá, vše probíhá v&nbsp;prohlížeči a&nbsp;rozdělaná práce se ukládá jen v&nbsp;tomto zařízení.</p>
     <button class="wipe" id="wipe" type="button">Smazat všechna data</button>
   </aside>
   <main class="stage" id="stage">
@@ -189,7 +190,7 @@ const EMOJI = {
 /* Písma emoji: Noto (Google Fonts), OpenMoji a Fluent Emoji Color (vlastní soubory ve složce fonts/).
    Chybějící znaky (např. vlajky ve Fluent) se vykreslí záložním Noto. */
 const NOTO = '"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif';
-const STYLES = {noto: {name: 'Noto', family: '"Noto Color Emoji"'}, openmoji: {name: 'OpenMoji', family: '"OpenMoji"'}, fluent: {name: 'Fluent', family: '"Fluent Emoji Color"'}};
+const STYLES = {noto: {name: 'Noto', family: '"Noto Color Emoji"'}, openmoji: {name: 'OpenMoji', family: '"OpenMoji"'}, fluent: {name: 'Fluent', family: '"Fluent Emoji Color"'}, twemoji: {name: 'Twemoji', family: '"Twemoji"'}};
 const STKEY = 'emojikon-style-v1';
 let style = 'noto';
 try { const v = localStorage.getItem(STKEY); if (v && STYLES[v]) style = v; } catch (_) {}
@@ -212,7 +213,10 @@ const loadGlyph = ch => (document.fonts && document.fonts.load
   : Promise.resolve()).catch(() => {});
 function drawStyle() {
   $('#styleSeg').innerHTML = 'Písmo:' + Object.entries(STYLES).map(([k, v]) => `<button type="button" role="radio" data-st="${k}" aria-checked="${k === style}">${v.name}</button>`).join('');
-  $('#styleNote').hidden = style !== 'openmoji';
+  /* písma s licencí CC: při sdílení obrázku je třeba uvést autora */
+  const note = {openmoji: 'Při sdílení obrázku s\u00a0OpenMoji uveďte: emoji OpenMoji (openmoji.org), licence CC BY-SA\u00a04.0.',
+    twemoji: 'Při sdílení obrázku s\u00a0Twemoji uveďte: grafika Twemoji (Twitter, jdecked), licence CC-BY\u00a04.0.'}[style];
+  $('#styleNote').textContent = note || ''; $('#styleNote').hidden = !note;
   document.documentElement.style.setProperty('--efont', fontStack());
 }
 function setStyle(k) {
