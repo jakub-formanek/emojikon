@@ -13,11 +13,14 @@ Vše běží v prohlížeči, fotka se nikam neodesílá. Žádný backend, žá
 - `manifest.json` – manifest PWA (název, ikony, `display: standalone`, barvy).
 - `sw.js` – service worker (mezipaměť pro offline).
 - `icons/` – `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (obsah v bezpečné zóně 80 %), `apple-touch-icon.png` (180 px), `favicon-32.png`. Motiv: natočená fotka s krajinou a 😀 na akcentové ploše `#ff5a36`, vykresleno přes canvas fontem Noto Color Emoji.
+- `licence.html` – česká stránka s přehledem licencí (aplikace MIT, tabulka převzatých písem s autory a odkazy na `fonts/LICENSE-*.txt`, doporučené uvedení autora u OpenMoji a Twemoji, plné znění MIT); odkaz „Licence“ na konci poznámky v panelu (`target=_blank`), je v `CORE` service workeru.
+- `LICENSE` – MIT pro vlastní soubory aplikace (© 2026 Jakub Formánek) s poznámkou, že písma ve `fonts/` a z Google Fonts mají vlastní licence.
+- `.htaccess` – `AddDefaultCharset UTF-8`, aby Apache na WEDOS posílal `.txt` licence se správnou češtinou.
 - `CLAUDE.md` – tento popis.
 
 ## Nasazení
 
-Statické soubory. Produkčně běží na WEDOS webhostingu na `https://formanek.name/apps/emo/` – přes FTP nahrát do cílové složky `index.html`, `manifest.json`, `sw.js` a složky `icons/` a `fonts/` (`CLAUDE.md` není potřeba). Všechny cesty jsou relativní, aplikace funguje v libovolné složce. HTTPS je pro PWA nutné (service worker běží jen na HTTPS nebo localhost). Aplikace funguje i jako artefakt na claude.ai (viz Export níže).
+Statické soubory. Produkčně běží na WEDOS webhostingu na `https://formanek.name/apps/emo/` – přes FTP nahrát do cílové složky `index.html`, `licence.html`, `manifest.json`, `sw.js`, `.htaccess` a složky `icons/` a `fonts/` (`CLAUDE.md` není potřeba). Všechny cesty jsou relativní, aplikace funguje v libovolné složce. HTTPS je pro PWA nutné (service worker běží jen na HTTPS nebo localhost). Aplikace funguje i jako artefakt na claude.ai (viz Export níže).
 
 ## Externí zdroje
 
@@ -185,5 +188,6 @@ Ověřeno v Chromiu (desktop 1534 × 773, 1100 × 700, mobilní emulace 390 × 7
 
 - Celé rozhraní je česky. Pro výzvy k akci se používá „klepněte“ (ne „klikněte“ ani „ťukněte“), na mobilu i na desktopu.
 - Pevné mezery podle českého pravopisu: za jednopísmennými předložkami a spojkami (v, s, z, k, o, u, a, i), mezi číslem a jednotkou či znakem (`18 %`, `1600 × 1067 px`), v názvu s číslem verze a před pomlčkou uprostřed věty. V HTML jako `&nbsp;`, v JS řetězcích jako `\u00a0` (ne doslovný neviditelný znak).
+- Vlastní kód je pod MIT (`LICENSE`); při přidání převzaté části doplnit `licence.html` (tabulka) a licenční soubor.
 - Logika aplikace zůstává v jednom souboru `index.html`, vedle něj jen soubory PWA. Bez knihoven a build kroku.
 - Skript je obalen blokem `{ ... }` a umístěn na konci `<body>`.

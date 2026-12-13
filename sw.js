@@ -2,12 +2,13 @@
    Při každém vydání změnit VERSION, aby se obnovila mezipaměť aplikace.
    Fonty (Google Fonts i vlastní fonts/*.woff2) mají vlastní trvalou mezipaměť (FONTS), verze ji nemaže.
    Vlastní fonty se ukládají až při prvním použití (nejsou v CORE, jsou velké); při jejich změně zvýšit ?v= v CSS. */
-const VERSION = 'emojikon-v14';
+const VERSION = 'emojikon-v15';
 const FONTS = 'emojikon-fonts';
 const CORE = [
   './',
   './index.html',
   './manifest.json',
+  './licence.html',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
