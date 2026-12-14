@@ -116,6 +116,16 @@ h2{margin:0 0 10px;font-size:13px;font-weight:500;color:var(--mute)}
 #toast.on{transform:translate(-50%,0);visibility:visible}
 dialog{border:0;border-radius:16px;padding:16px;background:var(--panel);color:var(--ink);max-width:min(92vw,720px)}
 dialog::backdrop{background:rgba(0,0,0,.6)}
+.cnote{grid-column:1/-1;margin:0 0 2px;font-size:10.5px;color:var(--mute)}
+.cnote a{color:inherit;text-decoration-color:#a9d3f7;text-underline-offset:2px}
+.cnote a:hover{text-decoration-color:#1d6fc4}
+dialog.full{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border-radius:0}
+dialog.full[open]{display:flex;flex-direction:column}
+.fbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+.fbar .ftitle{flex:1;font-size:13px;font-weight:500}
+.fbar .fhelp{flex-basis:100%;font-size:11px;color:var(--mute)}
+.fbar a{font-size:11px;color:var(--mute);text-decoration-color:#a9d3f7;text-underline-offset:2px}
+dialog.full iframe{flex:1;width:100%;border:0;background:#fff}
 dialog img{display:block;max-width:100%;max-height:62vh;margin:10px auto;border-radius:8px}
 dialog p{margin:0;font-size:14px}
 @media(max-width:720px){
@@ -170,6 +180,15 @@ dialog p{margin:0;font-size:14px}
   </main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<dialog id="uniDlg" class="full" aria-label="Přehled znaků emoji na unicode.org">
+  <div class="fbar">
+    <button class="btn" id="uniBack" type="button">← Zpět</button>
+    <span class="ftitle">Přehled emoji – unicode.org</span>
+    <a href="https://unicode.org/emoji/charts/" target="_blank" rel="noopener">Otevřít v&nbsp;prohlížeči</a>
+    <span class="fhelp">Znak označte a&nbsp;zkopírujte, vraťte se zpět a&nbsp;vložte ho do pole. Pokud se stránka nenačte, otevřete ji v&nbsp;prohlížeči.</span>
+  </div>
+  <iframe id="uniFrame" title="Přehled emoji na unicode.org" referrerpolicy="no-referrer"></iframe>
+</dialog>
 <dialog id="dlg">
   <p id="dlgText">Podržte prst na obrázku (nebo klepněte pravým tlačítkem) a&nbsp;zvolte Uložit obrázek.</p>
   <img id="dlgImg" alt="Exportovaný obrázek">
@@ -270,13 +289,25 @@ function drawTabs() {
       <input id="cIn" type="text" placeholder="Znak nebo kód, např. U+1F600" aria-label="Znak nebo kód Unicode" enterkeyhint="done" spellcheck="false">
       <span class="cprev" id="cPrev" aria-live="polite"></span>
       <button class="btn pri" id="cAdd" disabled>Přidat</button>
-    </form>` +
+    </form>
+    <p class="cnote">Poznámka: Přehled všech Unicode znaků pro emoji naleznete na stránce <a href="https://unicode.org/emoji/charts/" target="_blank" rel="noopener" id="uniLink">unicode.org</a>.</p>` +
     custom.map(c => `<button class="em${cEdit ? ' del' : ''}" data-c="${esc(c)}" aria-label="${cEdit ? 'Odebrat' : 'Přidat'} ${esc(c)}">${esc(c)}</button>`).join('') +
     (custom.length
       ? `<div class="cfoot"><button class="btn" id="cEdit">${cEdit ? 'Hotovo' : 'Upravit seznam'}</button><span>${custom.length} / ${CMAX}</span></div>`
       : `<p class="cfoot cempty">Zatím tu nic není. Vložte znak nebo jeho kód a klepněte na Přidat.</p>`);
 }
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) { tab = b.dataset.t; cEdit = false; drawTabs(); queueSave(); } });
+/* Přehled znaků z unicode.org: v okně přes celou aplikaci s tlačítkem Zpět (v PWA by
+   samostatný odkaz vedl mimo aplikaci). Jako artefakt na claude.ai se otevře normálně v prohlížeči. */
+$('#grid').addEventListener('click', e => {
+  if (!e.target.closest('#uniLink') || inClaude) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const f = $('#uniFrame');
+  if (!f.getAttribute('src')) f.src = 'https://unicode.org/emoji/charts/';
+  $('#uniDlg').showModal();
+});
+$('#uniBack').addEventListener('click', () => $('#uniDlg').close());
+$('#uniDlg').addEventListener('close', () => { const i = $('#cIn'); if (i && !coarse) i.focus(); });
 $('#grid').addEventListener('click', e => {
   if (e.target.closest('#cEdit')) { cEdit = !cEdit; drawTabs(); return; }
   const b = e.target.closest('.em');
