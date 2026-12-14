@@ -184,7 +184,7 @@ dialog p{margin:0;font-size:14px}
   <div class="fbar">
     <button class="btn" id="uniBack" type="button">← Zpět</button>
     <span class="ftitle">Přehled emoji – unicode.org</span>
-    <a href="https://unicode.org/emoji/charts/" target="_blank" rel="noopener">Otevřít v&nbsp;prohlížeči</a>
+    <a href="https://unicode.org/emoji/charts/emoji-list.html" target="_blank" rel="noopener">Otevřít v&nbsp;prohlížeči</a>
     <span class="fhelp">Znak označte a&nbsp;zkopírujte, vraťte se zpět a&nbsp;vložte ho do pole. Pokud se stránka nenačte, otevřete ji v&nbsp;prohlížeči.</span>
   </div>
   <iframe id="uniFrame" title="Přehled emoji na unicode.org" referrerpolicy="no-referrer"></iframe>
@@ -290,7 +290,7 @@ function drawTabs() {
       <span class="cprev" id="cPrev" aria-live="polite"></span>
       <button class="btn pri" id="cAdd" disabled>Přidat</button>
     </form>
-    <p class="cnote">Poznámka: Přehled všech Unicode znaků pro emoji naleznete na stránce <a href="https://unicode.org/emoji/charts/" target="_blank" rel="noopener" id="uniLink">unicode.org</a>.</p>` +
+    <p class="cnote">Poznámka: Přehled všech Unicode znaků pro emoji naleznete na stránce <a href="https://unicode.org/emoji/charts/emoji-list.html" target="_blank" rel="noopener" id="uniLink">unicode.org</a>.</p>` +
     custom.map(c => `<button class="em${cEdit ? ' del' : ''}" data-c="${esc(c)}" aria-label="${cEdit ? 'Odebrat' : 'Přidat'} ${esc(c)}">${esc(c)}</button>`).join('') +
     (custom.length
       ? `<div class="cfoot"><button class="btn" id="cEdit">${cEdit ? 'Hotovo' : 'Upravit seznam'}</button><span>${custom.length} / ${CMAX}</span></div>`
@@ -303,7 +303,7 @@ $('#grid').addEventListener('click', e => {
   if (!e.target.closest('#uniLink') || inClaude) return;
   e.preventDefault(); e.stopImmediatePropagation();
   const f = $('#uniFrame');
-  if (!f.getAttribute('src')) f.src = 'https://unicode.org/emoji/charts/';
+  if (!f.getAttribute('src')) f.src = 'https://unicode.org/emoji/charts/emoji-list.html';
   $('#uniDlg').showModal();
 });
 $('#uniBack').addEventListener('click', () => $('#uniDlg').close());
