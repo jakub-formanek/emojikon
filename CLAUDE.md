@@ -145,6 +145,12 @@ Po nahrání fotky se štítek „Ukázkový obrázek – nahrajte vlastní fotk
 3. Vykreslí na samostatný canvas obrázek a emoji ve stejných relativních souřadnicích (bez rámečku výběru). U JPEG nejdřív bílé pozadí (kvůli průhledným PNG).
 4. `toBlob` (JPEG kvalita 0,92), název souboru `<původní-název>-emoji.png|jpg`.
 
+**Metadata exportu** (`addMeta()`, bez knihoven, při chybě se uloží soubor bez nich). Obsah z `metaInfo()`, anglicky (EXIF ASCII neumí diakritiku, `ascii()` ji odstraní): aplikace „Emotikon FX“, datum a čas vytvoření, pozadí (vlastní fotka / název vzorového pozadí – bez názvu souboru), uvedení autora zvoleného písma (`CREDIT[style]`) a v XMP i seznam použitých emoji (`dc:subject`). Polohu ani EXIF původní fotky nepřenáší (canvas je zahodí).
+
+- **PNG**: hned za IHDR chunky `tEXt` Software, Creation Time a `iTXt` (UTF-8) Description, Comment (= uvedení autora), `XML:com.adobe.xmp`; CRC32 počítá `crc32()`.
+- **JPEG**: JFIF APP0 z canvasu se vynechá, hned za SOI APP1 EXIF (TIFF little-endian, IFD0: ImageDescription, Orientation = 1, Software, DateTime) a APP1 XMP (`xmp:CreatorTool`, `xmp:CreateDate`, `photoshop:Credit`, `dc:description`, `dc:subject`).
+- Ověřeno Pillow: `Image.verify()` (CRC), `im.text`, `getexif()`, průchod segmentů JPEG.
+
 `deliver(blob, name)` – tři cesty:
 
 - **Mimo claude.ai** (vlastní server): klasické stažení přes `<a download>`.

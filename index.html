@@ -851,10 +851,98 @@ async function exportAs(type) {
   x.drawImage(img, 0, 0, W, H);
   const m = Math.min(W, H);
   for (const it of items) drawEmoji(x, it.ch, it.x * W, it.y * H, it.s / 100 * m);
-  const blob = await new Promise(r => c.toBlob(r, type === 'jpg' ? 'image/jpeg' : 'image/png', .92));
+  let blob = await new Promise(r => c.toBlob(r, type === 'jpg' ? 'image/jpeg' : 'image/png', .92));
   if (!blob) { toast('Export se nepovedl\u00a0– obrázek je nejspíš příliš velký.'); return; }
+  try { blob = await addMeta(blob, type, metaInfo()); } catch (_) { /* bez metadat */ }
   if (k < 1) toast(`Fotka byla pro export zmenšena na ${W}\u00a0×\u00a0${H}\u00a0px.`);
   deliver(blob, `${baseName}-emoji.${type}`);
+}
+/* ---------- metadata exportu (PNG: tEXt/iTXt + XMP, JPEG: EXIF + XMP) ----------
+   Text je anglicky (EXIF ASCII neumí diakritiku); obsahuje aplikaci, datum, pozadí
+   a uvedení autora zvoleného písma emoji. Polohu ani EXIF původní fotky nepřenáší. */
+const CREDIT = {
+  noto: 'Emoji: Noto Color Emoji (Google), SIL Open Font License 1.1',
+  openmoji: 'Emoji: All emojis designed by OpenMoji - the open-source emoji and icon project (openmoji.org). License: CC BY-SA 4.0',
+  fluent: 'Emoji: Fluent Emoji (Microsoft), MIT License',
+  twemoji: 'Emoji: Twemoji (Twitter, jdecked/twemoji), graphics licensed under CC-BY 4.0'
+};
+function metaInfo() {
+  const d = new Date(), p = n => String(n).padStart(2, '0'), off = -d.getTimezoneOffset();
+  const ymd = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, hms = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  const bgText = isSample ? `sample background "${{les: 'Forest', hory: 'Mountains', mesto: 'City', plaz: 'Beach', ostrov: 'Island', prazdny: 'Blank'}[bg] || bg}"` : 'own photo';
+  const credit = CREDIT[style] || CREDIT.noto;
+  return {
+    software: 'Emotikon FX', credit,
+    description: `Created with Emotikon FX (emoji on a photo). Background: ${bgText}. ${credit}.`,
+    exifDate: `${ymd.replace(/-/g, ':')} ${hms}`,
+    isoDate: `${ymd}T${hms}${off >= 0 ? '+' : '-'}${p(Math.floor(Math.abs(off) / 60))}:${p(Math.abs(off) % 60)}`,
+    emoji: [...new Set(items.map(it => it.ch))].join(' ')
+  };
+}
+const ascii = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\x20-\x7e]/g, '?');
+const xmlEsc = t => t.replace(/[&<>"]/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[ch]));
+function xmpPacket(m) {
+  return '<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>\n' +
+    '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">' +
+    '<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/"' +
+    ` xmp:CreatorTool="${xmlEsc(m.software)}" xmp:CreateDate="${m.isoDate}" xmp:ModifyDate="${m.isoDate}" photoshop:Credit="${xmlEsc(m.credit)}">` +
+    `<dc:description><rdf:Alt><rdf:li xml:lang="x-default">${xmlEsc(m.description)}</rdf:li></rdf:Alt></dc:description>` +
+    (m.emoji ? `<dc:subject><rdf:Bag>${m.emoji.split(' ').map(e => `<rdf:li>${xmlEsc(e)}</rdf:li>`).join('')}</rdf:Bag></dc:subject>` : '') +
+    '</rdf:Description></rdf:RDF></x:xmpmeta>\n<?xpacket end="w"?>';
+}
+const enc = new TextEncoder();
+const latin1 = t => Uint8Array.from(ascii(t), ch => ch.charCodeAt(0));
+const concat = parts => { const out = new Uint8Array(parts.reduce((n, a) => n + a.length, 0)); let o = 0; for (const a of parts) { out.set(a, o); o += a.length; } return out; };
+let crcTab = null;
+function crc32(buf) {
+  if (!crcTab) { crcTab = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crcTab[n] = c >>> 0; } }
+  let c = 0xFFFFFFFF; for (let i = 0; i < buf.length; i++) c = crcTab[(c ^ buf[i]) & 255] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function pngChunk(type, data) {
+  const t = latin1(type), head = new Uint8Array(4), tail = new Uint8Array(4);
+  new DataView(head.buffer).setUint32(0, data.length);
+  new DataView(tail.buffer).setUint32(0, crc32(concat([t, data])));
+  return concat([head, t, data, tail]);
+}
+const tEXt = (k, v) => pngChunk('tEXt', concat([latin1(k), new Uint8Array([0]), latin1(v)]));
+const iTXt = (k, v) => pngChunk('iTXt', concat([latin1(k), new Uint8Array([0, 0, 0, 0, 0]), enc.encode(v)]));
+function exifSegment(m) {
+  /* TIFF little-endian, IFD0: ImageDescription, Orientation, Software, DateTime */
+  const z = t => concat([latin1(t), new Uint8Array([0])]);   /* ASCII ukončené nulou */
+  const ent = [[0x010E, 2, z(m.description)], [0x0112, 3, 1], [0x0131, 2, z(m.software)], [0x0132, 2, z(m.exifDate)]];
+  const ifdLen = 2 + ent.length * 12 + 4, data = [];
+  let off = 8 + ifdLen;
+  const tiff = new Uint8Array(8 + ifdLen), v = new DataView(tiff.buffer);
+  tiff.set([0x49, 0x49, 0x2A, 0, 8, 0, 0, 0]);
+  v.setUint16(8, ent.length, true);
+  ent.forEach(([tag, typ, val], i) => {
+    const o = 10 + i * 12;
+    v.setUint16(o, tag, true); v.setUint16(o + 2, typ, true);
+    if (typ === 3) { v.setUint32(o + 4, 1, true); v.setUint16(o + 8, val, true); }
+    else { v.setUint32(o + 4, val.length, true); if (val.length <= 4) tiff.set(val, o + 8); else { v.setUint32(o + 8, off, true); data.push(val); off += val.length + (val.length & 1); if (val.length & 1) data.push(new Uint8Array(1)); } }
+  });
+  return concat([latin1('Exif'), new Uint8Array([0, 0]), tiff, ...data]);
+}
+function jpegApp1(payload) {
+  const h = new Uint8Array(4); h[0] = 0xFF; h[1] = 0xE1; new DataView(h.buffer).setUint16(2, payload.length + 2);
+  return concat([h, payload]);
+}
+async function addMeta(blob, type, m) {
+  const b = new Uint8Array(await blob.arrayBuffer()), xmp = xmpPacket(m);
+  if (type === 'png') {
+    if (b[12] !== 0x49 || b[13] !== 0x48) return blob;               /* IHDR musí být první */
+    const ihdrEnd = 8 + 12 + new DataView(b.buffer).getUint32(8);
+    const meta = concat([tEXt('Software', m.software), tEXt('Creation Time', m.isoDate), iTXt('Description', m.description),
+      iTXt('Comment', m.credit), iTXt('XML:com.adobe.xmp', xmp)]);
+    return new Blob([b.subarray(0, ihdrEnd), meta, b.subarray(ihdrEnd)], {type: 'image/png'});
+  }
+  if (b[0] !== 0xFF || b[1] !== 0xD8) return blob;
+  let p = 2;                                                          /* vynechat JFIF APP0, EXIF má být hned za SOI */
+  if (b[2] === 0xFF && b[3] === 0xE0) p = 4 + new DataView(b.buffer).getUint16(4);
+  const xmpSeg = concat([latin1('http://ns.adobe.com/xap/1.0/'), new Uint8Array([0]), enc.encode(xmp)]);
+  if (xmpSeg.length > 65000) return blob;
+  return new Blob([b.subarray(0, 2), jpegApp1(exifSegment(m)), jpegApp1(xmpSeg), b.subarray(p)], {type: 'image/jpeg'});
 }
 async function deliver(blob, name) {
   if (dl) {
