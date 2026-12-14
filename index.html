@@ -159,7 +159,7 @@ dialog p{margin:0;font-size:14px}
       <div class="row"><button class="btn" id="install" hidden>Nainstalovat aplikaci</button></div>
       <p class="inst" id="iosHint" hidden>Instalace na iPhonu a&nbsp;iPadu: Sdílet&nbsp;→ Přidat na plochu.</p>
     </section>
-    <p class="note">Písma emoji: Noto Color Emoji (Google, licence SIL Open Font License&nbsp;1.1), OpenMoji (<a href="https://openmoji.org" target="_blank" rel="noopener">openmoji.org</a>, licence CC BY-SA&nbsp;4.0), Fluent Emoji (Microsoft, licence MIT), Twemoji (Twitter a&nbsp;<a href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener">jdecked</a>, grafika CC-BY&nbsp;4.0). <a href="licence.html" target="_blank">Licence</a>. Fotka se nikam neodesílá, vše probíhá v&nbsp;prohlížeči a&nbsp;rozdělaná práce se ukládá jen v&nbsp;tomto zařízení.</p>
+    <p class="note">Písma emoji: Noto Color Emoji (Google, licence SIL Open Font License&nbsp;1.1), OpenMoji (<a href="https://openmoji.org" target="_blank" rel="noopener">openmoji.org</a>, licence CC BY-SA&nbsp;4.0), Fluent Emoji (Microsoft, licence MIT), Twemoji (Twitter a&nbsp;<a href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener">jdecked</a>, grafika CC BY&nbsp;4.0). <a href="licence.html" target="_blank">Licence</a>. Fotka se nikam neodesílá, vše probíhá v&nbsp;prohlížeči a&nbsp;rozdělaná práce se ukládá jen v&nbsp;tomto zařízení.</p>
     <button class="wipe" id="wipe" type="button">Smazat všechna data</button>
   </aside>
   <main class="stage" id="stage">
@@ -213,9 +213,9 @@ const loadGlyph = ch => (document.fonts && document.fonts.load
   : Promise.resolve()).catch(() => {});
 function drawStyle() {
   $('#styleSeg').innerHTML = 'Písmo:' + Object.entries(STYLES).map(([k, v]) => `<button type="button" role="radio" data-st="${k}" aria-checked="${k === style}">${v.name}</button>`).join('');
-  /* písma s licencí CC: při sdílení obrázku je třeba uvést autora */
-  const note = {openmoji: 'Při sdílení obrázku s\u00a0OpenMoji uveďte: emoji OpenMoji (openmoji.org), licence CC BY-SA\u00a04.0.',
-    twemoji: 'Při sdílení obrázku s\u00a0Twemoji uveďte: grafika Twemoji (Twitter, jdecked), licence CC-BY\u00a04.0.'}[style];
+  /* písma s licencí CC: autora uvést, když emoji tvoří převládající obsah obrázku */
+  const cc = {openmoji: ['OpenMoji', 'CC BY-SA'], twemoji: ['Twemoji', 'CC BY']}[style];
+  const note = cc && `Poznámka: Tvoří-li emoji ${cc[0]} (licence ${cc[1]}\u00a04.0) převládající obsah obrázku, uveďte při dalším sdílení jejich autora. Podrobnosti jsou v\u00a0metadatech souboru a\u00a0v\u00a0patičce aplikace.`;
   $('#styleNote').textContent = note || ''; $('#styleNote').hidden = !note;
   document.documentElement.style.setProperty('--efont', fontStack());
 }
@@ -864,7 +864,7 @@ const CREDIT = {
   noto: 'Emoji: Noto Color Emoji (Google), SIL Open Font License 1.1',
   openmoji: 'Emoji: All emojis designed by OpenMoji - the open-source emoji and icon project (openmoji.org). License: CC BY-SA 4.0',
   fluent: 'Emoji: Fluent Emoji (Microsoft), MIT License',
-  twemoji: 'Emoji: Twemoji (Twitter, jdecked/twemoji), graphics licensed under CC-BY 4.0'
+  twemoji: 'Emoji: Twemoji (Twitter, jdecked/twemoji), graphics licensed under CC BY 4.0'
 };
 function metaInfo() {
   const d = new Date(), p = n => String(n).padStart(2, '0'), off = -d.getTimezoneOffset();

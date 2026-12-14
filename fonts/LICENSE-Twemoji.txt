@@ -1,7 +1,7 @@
 Twemoji – barevný font (COLRv0) sestavený nástrojem nanoemoji ze SVG grafiky projektu Twemoji v17.0.3
 https://github.com/jdecked/twemoji (pokračování projektu Twitter Twemoji)
 
-Grafika: © 2014–2021 Twitter, © 2022– Jason Sofonia & Justine De Caires (jdecked), licence CC-BY 4.0 – https://creativecommons.org/licenses/by/4.0/
+Grafika: © 2014–2021 Twitter, © 2022– Jason Sofonia & Justine De Caires (jdecked), licence CC BY 4.0 – https://creativecommons.org/licenses/by/4.0/
 Kód projektu Twemoji: licence MIT.
 
 Změny: použity jen emoji bez variant odstínu pleti; doplněn prázdný glyf U+FE0F a ligatury ZWJ sekvencí
