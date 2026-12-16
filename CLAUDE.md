@@ -54,11 +54,13 @@ Možné vylepšení kvůli GDPR: self-hosting fontů. Celý Noto Color Emoji má
 
 Dvousloupcová mřížka `.app`:
 
-- **Levý panel** (`aside.panel`, šířka `clamp(300px, 30vw, 440px)`): nadpis „Emotikon FX“ + tlačítko „Vybrat soubor“ (`<input type=file accept="image/*">`), záložky skupin emoji (`#tabs`, zalamují se, poslední je „Vlastní“), mřížka emoji (`#grid`), posuvník velikosti (`#size`, 3–80 %), tlačítka Odebrat / Odebrat vše, export Uložit PNG / Uložit JPEG, poznámka o licencích písem (10,5 px, odkaz na openmoji.org) a pod ní odkaz „Smazat všechna data“ (`#wipe`).
+- **Levý panel** (`aside.panel`, šířka `clamp(300px, 30vw, 440px)`): nadpis „Emotikon FX“ + tlačítko „Vybrat soubor“ (`<input type=file accept="image/*">`), záložky skupin emoji (`#tabs`, zalamují se, poslední je „Vlastní“), mřížka emoji (`#grid`), posuvník velikosti (`#size`, 3–80 %), tlačítka Odebrat / Odebrat vše, export Uložit PNG / Uložit JPEG, poznámka o licencích písem (11,5 px, odkaz na openmoji.org) a pod ní odkaz „Smazat všechna data“ (`#wipe`).
 - **Plocha** (`main.stage`) s jedním `<canvas id="cv">`, lištou nahoře (`.bgbar`: štítek ukázkového obrázku `#pill` – jen dokud není nahraná fotka, na vzorovém pozadí a širších displejích – a tlačítka `#bgChips`: název nahrané fotky a vzorová pozadí) nápovědou (`#hint`, 52 px nad spodním okrajem, skryje se po prvním dotyku plátna) a vpravo dole ovládáním přiblížení (`.zoom`: `#zOut` −, `#zFit` s aktuálním přiblížením v %, klepnutí = celý obrázek, `#zIn` +).
 - Pod 720 px šířky: plátno nahoře (55 dvh), panel pod ním.
 
-Prvky rozhraní jsou záměrně kompaktní (na přání uživatele zmenšeno o 30 %): tlačítka 31 px, záložky 25 px, dlaždice emoji 32 px s glyfem 20 px, vlastní posuvník (dráha 3 px, kolečko 13 px, styly pro WebKit i Firefox). Text tlačítek, záložek a drobných popisků 12 px. Nadpis „Emotikon FX“ 26 px, tloušťka 350 (na přání uživatele o 50 % slabší než původních 700).
+Prvky rozhraní jsou záměrně kompaktní (na přání uživatele zmenšeno o 30 %): tlačítka 31 px, záložky 25 px, dlaždice emoji 32 px s glyfem 20 px, vlastní posuvník (dráha 3 px, kolečko 13 px, styly pro WebKit i Firefox). Text tlačítek, záložek a drobných popisků 12 px. Nadpis „Emotikon FX“ 26 px, tloušťka 490 (variabilní písmo; uživatel ji ladil 700 → 350 → 490). Poznámky (`.note`, `.stylenote`, `.cnote`) 11,5 px.
+
+Všechny oválky a tlačítka (`.btn`, `.seg button`, `.tab`, `.bgc`, `.pill`) mají společné pravidlo `display:inline-flex; align-items:center; justify-content:center; line-height:1` – text je vodorovně i svisle na středu stejně všude (na reálném Androidu se dřív lišil štítek `#pill` od tlačítek pozadí). Tlačítka písma a pozadí mají `flex:none` (globální `*{min-width:0}` by je jinak zúžilo pod šířku textu a text by přetekl doprava); `.seg` se při nedostatku místa zalamuje. Výjimka: tlačítko s názvem fotky `.bgc.photo` se smí zúžit (`flex:0 1 auto`, výpustka).
 
 Barvy přes CSS proměnné s `light-dark()` (světlý i tmavý režim, respektuje `data-theme` na `<html>`). Akcent `#ff5a36`.
 
