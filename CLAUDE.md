@@ -10,7 +10,7 @@ Vše běží v prohlížeči, fotka se nikam neodesílá. Žádný backend, žá
 
 - `index.html` – celá aplikace (HTML + CSS + JS, cca 920 řádků).
 - `fonts/` – vlastní hostovaná písma: písmo rozhraní `SS3Web-VF.woff2` (≈ 33 kB) a písma emoji `OpenMoji.woff2` (≈ 1 MB), `FluentEmojiColor.woff2` (≈ 3 MB), `Twemoji.woff2` (≈ 0,56 MB) + licenční soubory `LICENSE-SourceSans3.txt`, `LICENSE-OpenMoji.txt`, `LICENSE-FluentEmoji.txt`, `LICENSE-Twemoji.txt` (popis původu a úprav).
-- `manifest.json` – manifest PWA (název, ikony, `display: standalone`, barvy).
+- `manifest.json` – manifest PWA (název, ikony, `display: standalone`, barvy, `categories`), nastavený pro kořen `https://emo.formanek.name/`.
 - `sw.js` – service worker (mezipaměť pro offline).
 - `icons/` – `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (obsah v bezpečné zóně 80 %), `apple-touch-icon.png` (180 px), `favicon-32.png`. Motiv: natočená fotka s krajinou a 😀 na akcentové ploše `#ff5a36`, vykresleno přes canvas fontem Noto Color Emoji.
 - `licence.html` – česká stránka s přehledem licencí (aplikace MIT, tabulka převzatých písem s autory a odkazy na `fonts/LICENSE-*.txt`, doporučené uvedení autora u OpenMoji a Twemoji, plné znění MIT); odkaz „Licence“ na konci poznámky v panelu (`target=_blank`), je v `CORE` service workeru.
@@ -20,7 +20,7 @@ Vše běží v prohlížeči, fotka se nikam neodesílá. Žádný backend, žá
 
 ## Nasazení
 
-Statické soubory. Produkčně běží na WEDOS webhostingu na `https://formanek.name/apps/emo/` – přes FTP nahrát do cílové složky `index.html`, `licence.html`, `manifest.json`, `sw.js`, `.htaccess` a složky `icons/` a `fonts/` (`CLAUDE.md` není potřeba). Všechny cesty jsou relativní, aplikace funguje v libovolné složce. HTTPS je pro PWA nutné (service worker běží jen na HTTPS nebo localhost). Aplikace funguje i jako artefakt na claude.ai (viz Export níže).
+Statické soubory. Finální umístění je kořen subdomény `https://emo.formanek.name/` (WEDOS webhosting; dříve testovací `https://formanek.name/apps/emo/`) – přes FTP nahrát do kořene subdomény `index.html`, `licence.html`, `manifest.json`, `sw.js`, `.htaccess` a složky `icons/` a `fonts/` (`CLAUDE.md` není potřeba). Cesty v HTML a `sw.js` jsou relativní, ale `manifest.json` je nastavený pro kořen domény: `id`, `start_url` i `scope` jsou `/` a ikony mají absolutní cesty `/icons/…` (`id` = identita nainstalované PWA, neměnit, jinak ji prohlížeč bere jako jinou aplikaci). Při nasazení do podsložky vrátit v manifestu `./` a relativní cesty k ikonám. HTTPS je pro PWA nutné (service worker běží jen na HTTPS nebo localhost). Aplikace funguje i jako artefakt na claude.ai (viz Export níže).
 
 ## Externí zdroje
 
