@@ -2,7 +2,7 @@
    Při každém vydání změnit VERSION, aby se obnovila mezipaměť aplikace.
    Fonty (Google Fonts i vlastní fonts/*.woff2) mají vlastní trvalou mezipaměť (FONTS), verze ji nemaže.
    Fonty emoji se ukládají až při prvním použití (nejsou v CORE, jsou velké), písmo rozhraní už při instalaci; při jejich změně zvýšit ?v= v CSS. */
-const VERSION = 'emojikon-v23';
+const VERSION = 'emojikon-v24';
 const FONTS = 'emojikon-fonts';
 /* Písmo rozhraní je malé (≈ 33 kB) a potřebné hned – ukládá se už při instalaci (URL včetně ?v= jako v CSS). */
 const UI_FONT = './fonts/SS3Web-VF.woff2?v=1';

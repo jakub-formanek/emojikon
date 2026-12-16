@@ -386,19 +386,21 @@ function placeAt(u, v, px, py, nz) {
   vcy = (H / 2 - (py - v * imgH * s)) / (imgH * s);
   updZoom(); schedule();
 }
-function zoomBy(f) {
+function zoomTo(nz) {
   if (!img) return;
   computeFit();
   const W = cv.width / dpr, H = cv.height / dpr, q = toImg({x: W / 2, y: H / 2});
-  placeAt(q.u, q.v, W / 2, H / 2, vz * f);
+  placeAt(q.u, q.v, W / 2, H / 2, nz);
 }
+/* Tlačítka + / −: na nejbližší další násobek 50 % (100, 150, 200 …); z 130 % tedy na 150 % nebo 100 %. */
+const zoomStep = d => zoomTo(d > 0 ? (Math.floor(vz * 2 + 1e-6) + 1) / 2 : (Math.ceil(vz * 2 - 1e-6) - 1) / 2);
 function resetView() { vz = 1; vcx = vcy = .5; updZoom(); schedule(); }
 function updZoom() {
   $('#zFit').textContent = Math.round(vz * 100) + '\u00a0%';
   $('#zOut').disabled = vz <= 1.001; $('#zIn').disabled = vz >= VMAX - .001;
 }
-$('#zIn').addEventListener('click', () => zoomBy(1.5));
-$('#zOut').addEventListener('click', () => zoomBy(1 / 1.5));
+$('#zIn').addEventListener('click', () => zoomStep(1));
+$('#zOut').addEventListener('click', () => zoomStep(-1));
 $('#zFit').addEventListener('click', resetView);
 function drawEmoji(c, ch, cx, cy, px) {
   c.font = `${px}px ${fontStack()}`;
