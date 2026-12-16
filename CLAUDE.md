@@ -58,7 +58,7 @@ Dvousloupcová mřížka `.app`:
 - **Plocha** (`main.stage`) s jedním `<canvas id="cv">`, lištou nahoře (`.bgbar`: štítek ukázkového obrázku `#pill` – jen dokud není nahraná fotka, na vzorovém pozadí a širších displejích – a tlačítka `#bgChips`: název nahrané fotky a vzorová pozadí) nápovědou (`#hint`, 52 px nad spodním okrajem, skryje se po prvním dotyku plátna) a vpravo dole ovládáním přiblížení (`.zoom`: `#zOut` −, `#zFit` s aktuálním přiblížením v %, klepnutí = celý obrázek, `#zIn` +).
 - Pod 720 px šířky: plátno nahoře (55 dvh), panel pod ním.
 
-Prvky rozhraní jsou záměrně kompaktní (na přání uživatele zmenšeno o 30 %): tlačítka 31 px, záložky 25 px, dlaždice emoji 32 px s glyfem 20 px, vlastní posuvník (dráha 3 px, kolečko 13 px, styly pro WebKit i Firefox). Text tlačítek 11 px.
+Prvky rozhraní jsou záměrně kompaktní (na přání uživatele zmenšeno o 30 %): tlačítka 31 px, záložky 25 px, dlaždice emoji 32 px s glyfem 20 px, vlastní posuvník (dráha 3 px, kolečko 13 px, styly pro WebKit i Firefox). Text tlačítek, záložek a drobných popisků 12 px. Nadpis „Emotikon FX“ 26 px, tloušťka 350 (na přání uživatele o 50 % slabší než původních 700).
 
 Barvy přes CSS proměnné s `light-dark()` (světlý i tmavý režim, respektuje `data-theme` na `<html>`). Akcent `#ff5a36`.
 
@@ -177,7 +177,7 @@ Mobilní systém nainstalovanou PWA v pozadí často ukončí a po návratu se s
 - `restore()`: dokud neskončí, je `restoring = true` a nic se neukládá. Hodnoty z úložiště se validují (typy, rozsahy `c01`, `MIN`–`MAX`). Když obnova selže nebo nic uloženo není, zobrazí se pozadí Les s liškou.
 - V nainstalované aplikaci se volá `navigator.storage.persist()`, aby prohlížeč uložená data sám nemazal.
 - Jako artefakt na claude.ai může úložiště chybět nebo vyhazovat výjimky – vše je v `try/catch`, aplikace pak jen neukládá.
-- **Smazat všechna data** (`#wipe`, tlačítko vzhledu odkazu: šedý text 11 px, podtržení 1 px světle modré `#a9d3f7`, po najetí tmavší `#1d6fc4`). Pojistka: první klepnutí změní text na „Opravdu smazat vše? Klepněte znovu.“ (akcentová barva), bez druhého klepnutí se do 4 s vrátí. `wipeAll()` smaže z `localStorage` všechny klíče `emojikon-*` (scéna, Vlastní), z IndexedDB fotku, vyprázdní seznam Vlastní, vrátí první záložku, velikost, pozadí Les s liškou a nápovědu. Mezipaměť service workeru (aplikace, fonty) zůstává – nejsou to data uživatele. Po smazání se výchozí stav hned zase uloží jako běžná scéna.
+- **Smazat všechna data** (`#wipe`, tlačítko vzhledu odkazu: šedý text 12 px, podtržení 1 px světle modré `#a9d3f7`, po najetí tmavší `#1d6fc4`). Pojistka: první klepnutí změní text na „Opravdu smazat vše? Klepněte znovu.“ (akcentová barva), bez druhého klepnutí se do 4 s vrátí. `wipeAll()` smaže z `localStorage` všechny klíče `emojikon-*` (scéna, Vlastní), z IndexedDB fotku, vyprázdní seznam Vlastní, vrátí první záložku, velikost, pozadí Les s liškou a nápovědu. Mezipaměť service workeru (aplikace, fonty) zůstává – nejsou to data uživatele. Po smazání se výchozí stav hned zase uloží jako běžná scéna.
 - Uložená je vždy jen poslední rozdělaná práce, na jednom zařízení a v jednom prohlížeči. Při změně formátu scény zvýšit verzi klíče (`-v2`).
 
 ## PWA
