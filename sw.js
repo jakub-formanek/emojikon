@@ -1,9 +1,11 @@
 /* Emojikon – service worker
    Při každém vydání změnit VERSION, aby se obnovila mezipaměť aplikace.
    Fonty (Google Fonts i vlastní fonts/*.woff2) mají vlastní trvalou mezipaměť (FONTS), verze ji nemaže.
-   Vlastní fonty se ukládají až při prvním použití (nejsou v CORE, jsou velké); při jejich změně zvýšit ?v= v CSS. */
-const VERSION = 'emojikon-v19';
+   Fonty emoji se ukládají až při prvním použití (nejsou v CORE, jsou velké), písmo rozhraní už při instalaci; při jejich změně zvýšit ?v= v CSS. */
+const VERSION = 'emojikon-v20';
 const FONTS = 'emojikon-fonts';
+/* Písmo rozhraní je malé (≈ 33 kB) a potřebné hned – ukládá se už při instalaci (URL včetně ?v= jako v CSS). */
+const UI_FONT = './fonts/SS3Web-VF.woff2?v=1';
 const CORE = [
   './',
   './index.html',
@@ -17,7 +19,10 @@ const CORE = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil(Promise.all([
+    caches.open(VERSION).then(c => c.addAll(CORE)),
+    caches.open(FONTS).then(c => c.add(UI_FONT))
+  ]).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {

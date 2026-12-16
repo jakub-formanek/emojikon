@@ -9,7 +9,7 @@ Vše běží v prohlížeči, fotka se nikam neodesílá. Žádný backend, žá
 ## Soubory
 
 - `index.html` – celá aplikace (HTML + CSS + JS, cca 920 řádků).
-- `fonts/` – vlastní hostovaná písma emoji: `OpenMoji.woff2` (≈ 1 MB), `FluentEmojiColor.woff2` (≈ 3 MB) a `Twemoji.woff2` (≈ 0,56 MB) + licenční soubory `LICENSE-OpenMoji.txt`, `LICENSE-FluentEmoji.txt`, `LICENSE-Twemoji.txt` (popis původu a úprav).
+- `fonts/` – vlastní hostovaná písma: písmo rozhraní `SS3Web-VF.woff2` (≈ 33 kB) a písma emoji `OpenMoji.woff2` (≈ 1 MB), `FluentEmojiColor.woff2` (≈ 3 MB), `Twemoji.woff2` (≈ 0,56 MB) + licenční soubory `LICENSE-SourceSans3.txt`, `LICENSE-OpenMoji.txt`, `LICENSE-FluentEmoji.txt`, `LICENSE-Twemoji.txt` (popis původu a úprav).
 - `manifest.json` – manifest PWA (název, ikony, `display: standalone`, barvy).
 - `sw.js` – service worker (mezipaměť pro offline).
 - `icons/` – `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (obsah v bezpečné zóně 80 %), `apple-touch-icon.png` (180 px), `favicon-32.png`. Motiv: natočená fotka s krajinou a 😀 na akcentové ploše `#ff5a36`, vykresleno přes canvas fontem Noto Color Emoji.
@@ -24,10 +24,16 @@ Statické soubory. Produkčně běží na WEDOS webhostingu na `https://formanek
 
 ## Externí zdroje
 
-Jediný externí požadavek je stylesheet z Google Fonts:
+Jediný externí požadavek je stylesheet z Google Fonts (jen Noto Color Emoji):
 
 - **Noto Color Emoji** – barevný emoji font, licence SIL OFL 1.1. Google Fonts ho dělí na podmnožiny podle `unicode-range`, prohlížeč stahuje jen potřebné části.
-- **Rubik** (400/500/700) – písmo rozhraní.
+
+### Písmo rozhraní
+
+- **SS3 Web VF** (`fonts/SS3Web-VF.woff2?v=1`) – variabilní podmnožina **Source Sans 3** (Adobe, verze 3.052, osa `wght` 200–900, Latin, Latin-1, Latin Extended-A), licence **SIL OFL 1.1**. Název „Source“ je vyhrazený (Reserved Font Name), odvozená podmnožina proto nese jiný název; v CSS je rodina `"SS3 Web"`. Dodal uživatel (soubor + OFL).
+- Načtení bez probliknutí: `<link rel="preload" as="font" type="font/woff2" crossorigin>` jako první požadavek v `<head>` (URL i s `?v=` musí přesně odpovídat `@font-face`) a `font-display: block`. Text se tak vykreslí rovnou v cílovém písmu (ověřeno: v prvním snímku je font `loaded`). Totéž v `licence.html`.
+- Záložní systémová písma v proměnné `--ui` (všechny prvky používají `font: … var(--ui)`): macOS/iOS `-apple-system`, `BlinkMacSystemFont` (SF), Windows `"Segoe UI Variable Text"`, `"Segoe UI"`, Android/ChromeOS `Roboto`, Linux `"Noto Sans"`, `Ubuntu`, `Cantarell`, pak `system-ui`, `"Helvetica Neue"`, `Arial`, `sans-serif`.
+- Service worker ukládá písmo rozhraní už při instalaci (`UI_FONT` → mezipaměť `emojikon-fonts`). Při změně souboru zvýšit `?v=` na všech místech (`index.html` 2×, `licence.html` 2×, `sw.js`).
 
 Fallback fontů pro emoji: `"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif` (konstanta `FONT`). Pokud by se Noto nenačetl (např. Safari a formát fontu), vykreslí se systémové emoji.
 
@@ -182,6 +188,7 @@ Mobilní systém nainstalovanou PWA v pozadí často ukončí a po návratu se s
 - **Strategie mezipaměti v `sw.js`**:
   - navigace (stránka) – nejdřív síť, offline z mezipaměti; aktualizace `index.html` se tak projeví hned,
   - vlastní soubory (ikony, manifest) – stale-while-revalidate v mezipaměti `VERSION`,
+  - vlastní fonty `fonts/` – cache-first v `emojikon-fonts` (písmo rozhraní předem při instalaci, písma emoji až při použití),
   - `fonts.googleapis.com` (CSS) – stale-while-revalidate, `fonts.gstatic.com` (soubory fontů, verze v URL) – cache-first; obojí v trvalé mezipaměti `emojikon-fonts`.
 - **Offline emoji**: Google Fonts dělí Noto Color Emoji na podmnožiny. Jakmile service worker stránku ovládá, aplikace jednou zavolá `document.fonts.load()` se všemi emoji z `EMOJI` → stáhnou se právě potřebné podmnožiny a service worker je uloží. Nové emoji v nabídce se tak dostanou do mezipaměti samy.
 - **Při každém vydání zvýšit `VERSION` v `sw.js`** (`emojikon-v1` → `v2` …), jinak ikony/manifest zůstanou ze staré mezipaměti. Při přidání nového souboru ho doplnit do `CORE`.
